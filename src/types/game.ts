@@ -5,7 +5,7 @@ export type Faction = 'impostor' | 'crewmate' | 'neutral'
 export type TableType = 'round' | 'rectangular'
 export type RectSide = 'top' | 'right' | 'bottom' | 'left'
 export type RectSideCounts = Record<RectSide, number>
-export type GamePhase = 'setup' | 'playing'
+export type GamePhase = 'setup' | 'playing' | 'finished'
 
 export type CardCategory =
   | 'impostor'
@@ -89,6 +89,48 @@ export interface MgMessage {
   tone?: 'green' | 'red'
 }
 
+export type WinnerKind = 'impostor' | 'crewmate' | 'neutral_role' | 'player' | 'custom'
+
+export interface WinnerEntity {
+  id: string
+  kind: WinnerKind
+  label: string
+  roleId?: string
+  playerId?: string
+}
+
+export interface GameSummary {
+  winners: WinnerEntity[]
+  customHeadline?: string
+  dayCount: number
+  endedAt: number
+}
+
+export interface PatronWardView {
+  id: string
+  nickname: string
+  seatIndex: number
+  roleId: string | null
+  roleName: string | null
+  faction: Faction | null
+  roleDescription: string | null
+  alive: boolean
+  protectedByPatron: boolean
+}
+
+export interface RevealedPlayerView {
+  id: string
+  nickname: string
+  seatIndex: number
+  connected: boolean
+  roleId: string | null
+  roleName: string | null
+  faction: Faction | null
+  status: PlayerStatus
+  patronTargetId: string | null
+  handCount: number
+}
+
 export interface Player {
   id: string
   token: string
@@ -100,6 +142,7 @@ export interface Player {
   playedCards: CardInstance[]
   status: PlayerStatus
   messages: MgMessage[]
+  patronTargetId?: string | null
 }
 
 export type PileMap = Record<DeckCategory, CardInstance[]>
@@ -120,6 +163,7 @@ export interface GameState {
   aside: CardInstance[]
   greenCardBgUrl: string
   redCardBgUrl: string
+  summary?: GameSummary | null
 }
 
 /** Publiczne dane gracza widoczne dla innych na stole */
@@ -151,6 +195,9 @@ export interface PlayerSnapshot {
   players: PublicPlayerView[]
   knownImpostorIds: string[]
   knownInfectedIds: string[]
+  knownPatronWard?: PatronWardView | null
+  summary?: GameSummary | null
+  revealedPlayers?: RevealedPlayerView[]
   cardCatalog: CardDefinition[]
   greenCardBgUrl: string
   redCardBgUrl: string

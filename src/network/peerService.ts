@@ -3,9 +3,11 @@ import type {
   CardDefinition,
   GameState,
   HostToPeerMsg,
+  PatronWardView,
   PeerToHostMsg,
   Player,
   PlayerSnapshot,
+  RevealedPlayerView,
   RoleDefinition,
 } from '../types/game'
 
@@ -144,6 +146,46 @@ export function buildPlayerSnapshot(
         .map((p) => p.id)
     : []
 
+  let knownPatronWard: PatronWardView | null = null
+  if (myRole?.id === 'patron' && targetPlayer.patronTargetId) {
+    const wardPlayer = gameState.players.find(
+      (p) => p.id === targetPlayer.patronTargetId && p.id !== targetPlayer.id,
+    )
+    if (wardPlayer) {
+      const wardRole = wardPlayer.roleId ? roleMap.get(wardPlayer.roleId) ?? null : null
+      knownPatronWard = {
+        id: wardPlayer.id,
+        nickname: wardPlayer.nickname,
+        seatIndex: wardPlayer.seatIndex,
+        roleId: wardPlayer.roleId,
+        roleName: wardRole?.name ?? null,
+        faction: wardRole?.faction ?? null,
+        roleDescription: wardRole?.description ?? null,
+        alive: wardPlayer.status.alive,
+        protectedByPatron: wardPlayer.status.protectedByPatron,
+      }
+    }
+  }
+
+  const isFinished = gameState.phase === 'finished'
+  const revealedPlayers: RevealedPlayerView[] | undefined = isFinished
+    ? gameState.players.map((p) => {
+        const r = p.roleId ? roleMap.get(p.roleId) ?? null : null
+        return {
+          id: p.id,
+          nickname: p.nickname,
+          seatIndex: p.seatIndex,
+          connected: p.connected,
+          roleId: p.roleId,
+          roleName: r?.name ?? null,
+          faction: r?.faction ?? null,
+          status: p.status,
+          patronTargetId: p.patronTargetId ?? null,
+          handCount: p.hand.length,
+        }
+      })
+    : undefined
+
   return {
     phase: gameState.phase,
     round: gameState.round,
@@ -172,6 +214,9 @@ export function buildPlayerSnapshot(
     })),
     knownImpostorIds,
     knownInfectedIds,
+    knownPatronWard,
+    summary: isFinished ? (gameState.summary ?? null) : null,
+    revealedPlayers,
     cardCatalog,
     greenCardBgUrl: gameState.greenCardBgUrl,
     redCardBgUrl: gameState.redCardBgUrl,

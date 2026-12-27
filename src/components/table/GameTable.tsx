@@ -40,6 +40,9 @@ interface GameTableProps {
   viewerSeatIndex?: number | null
   knownImpostorIds?: string[]
   knownInfectedIds?: string[]
+  knownPatronWardId?: string | null
+  knownPatronWardProtected?: boolean
+  showRelationBadges?: boolean
   /** Wspólne */
   centerTitle?: string
   centerSubtitle?: string
@@ -65,6 +68,9 @@ export default function GameTable({
   viewerSeatIndex = null,
   knownImpostorIds = [],
   knownInfectedIds = [],
+  knownPatronWardId = null,
+  knownPatronWardProtected = false,
+  showRelationBadges = false,
   centerTitle = 'STÓŁ GRY',
   centerSubtitle,
   compact = false,
@@ -93,6 +99,16 @@ export default function GameTable({
 
   const impostorSet = useMemo(() => new Set(knownImpostorIds), [knownImpostorIds])
 
+  const patronWardSet = useMemo(() => {
+    const set = new Set<string>()
+    for (const p of players) {
+      if (p.roleId === 'patron' && p.patronTargetId) {
+        set.add(p.patronTargetId)
+      }
+    }
+    return set
+  }, [players])
+
   const activeSourceSeat = moveSourceSeatIndex ?? swapSourceSeatIndex
 
   const renderSeat = (seatIdx: number) => {
@@ -114,6 +130,10 @@ export default function GameTable({
         )
       }
       const role = p.roleId ? roleMap.get(p.roleId) : undefined
+      const isPatron = p.roleId === 'patron'
+      const isWard = patronWardSet.has(p.id)
+      const isCarrier = showRelationBadges && p.roleId === 'nosiciel'
+      const isInfectedBadge = showRelationBadges && p.status.infected
       return (
         <SeatBadge
           seatIndex={seatIdx}
@@ -123,6 +143,10 @@ export default function GameTable({
           isSelected={p.id === selectedPlayerId}
           isSwapSource={isSource}
           sourceLabel={sourceLabel}
+          isPatron={isPatron}
+          isPatronWard={isWard}
+          isCarrier={isCarrier}
+          isKnownInfected={isInfectedBadge}
           connected={p.connected}
           alive={p.status.alive}
           faction={role?.faction}
@@ -150,6 +174,7 @@ export default function GameTable({
     const isSelf = viewerSeatIndex !== null && seatIdx === viewerSeatIndex
     const isKnownImp = !isSelf && impostorSet.has(p.id)
     const isKnownInfected = !isSelf && knownInfectedIds.includes(p.id)
+    const isPatronWard = !isSelf && knownPatronWardId === p.id
 
     return (
       <SeatBadge
@@ -160,6 +185,8 @@ export default function GameTable({
         isSelf={isSelf}
         isKnownImpostor={isKnownImp}
         isKnownInfected={isKnownInfected}
+        isPatronWard={isPatronWard}
+        isPatronWardProtected={isPatronWard && knownPatronWardProtected}
         connected={p.connected}
         alive={p.alive}
         handCount={p.handCount}

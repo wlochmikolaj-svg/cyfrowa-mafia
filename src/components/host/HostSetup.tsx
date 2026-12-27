@@ -7,14 +7,15 @@ import {
   Circle,
   Copy,
   Crown,
+  Eraser,
   Link2,
   Loader2,
   Move,
   Play,
   RectangleHorizontal,
   RefreshCw,
-  Shuffle,
   Trash2,
+  UserCheck,
   Wifi,
   WifiOff,
 } from 'lucide-react'
@@ -23,7 +24,6 @@ import { GAME_ROLES, NEUTRAL_ROLES, getRoleById } from '../../data/roles'
 import { FACTION_META } from '../table/tableUtils'
 import GameTable, { type MoveInsertTarget } from '../table/GameTable'
 import { buildJoinUrl, type HostNetStatus } from '../../network/peerService'
-import { shuffle } from '../../utils/gameHelpers'
 
 interface HostSetupProps {
   gameState: GameState
@@ -45,6 +45,67 @@ interface HostSetupProps {
   onStartGame: () => void
   rectSideCounts: RectSideCounts
   cardsEnabledCount: number
+}
+
+interface NeutralSlot {
+  playerId: string
+  roleId: string
+}
+
+function syncStringSlots(prev: string[], nextLen: number): string[] {
+  if (nextLen <= prev.length) return prev.slice(0, nextLen)
+  return [...prev, ...Array<string>(nextLen - prev.length).fill('')]
+}
+
+function syncNeutralSlots(prev: NeutralSlot[], nextLen: number): NeutralSlot[] {
+  if (nextLen <= prev.length) return prev.slice(0, nextLen)
+  const defaultRoleId = NEUTRAL_ROLES[0]?.id ?? 'patron'
+  return [
+    ...prev,
+    ...Array.from({ length: nextLen - prev.length }, () => ({
+      playerId: '',
+      roleId: defaultRoleId,
+    })),
+  ]
+}
+
+function buildInitialSlots(players: Player[]) {
+  const sorted = players.slice().sort((a, b) => a.seatIndex - b.seatIndex)
+  const imps: string[] = []
+  const crews: string[] = []
+  const neutrals: NeutralSlot[] = []
+
+  for (const p of sorted) {
+    const role = getRoleById(p.roleId)
+    if (!role) continue
+    if (role.faction === 'impostor') imps.push(p.id)
+    else if (role.faction === 'crewmate') crews.push(p.id)
+    else if (role.faction === 'neutral') neutrals.push({ playerId: p.id, roleId: role.id })
+  }
+
+  const hasAny = imps.length > 0 || crews.length > 0 || neutrals.length > 0
+  if (!hasAny) {
+    return {
+      impostorCount: 3,
+      crewmateCount: 3,
+      neutralCount: 2,
+      impostorSlots: ['', '', ''],
+      crewmateSlots: ['', '', ''],
+      neutralSlots: [
+        { playerId: '', roleId: NEUTRAL_ROLES[0]?.id ?? 'patron' },
+        { playerId: '', roleId: NEUTRAL_ROLES[1]?.id ?? 'pacyfista' },
+      ],
+    }
+  }
+
+  return {
+    impostorCount: imps.length,
+    crewmateCount: crews.length,
+    neutralCount: neutrals.length,
+    impostorSlots: imps,
+    crewmateSlots: crews,
+    neutralSlots: neutrals,
+  }
 }
 
 export default function HostSetup({
@@ -72,22 +133,55 @@ export default function HostSetup({
   const [moveMode, setMoveMode] = useState(false)
   const [sourceSeat, setSourceSeat] = useState<number | null>(null)
 
-  // Dwuetapowe losowanie ról
-  const [impostorCount, setImpostorCount] = useState(3)
-  const [crewmateCount, setCrewmateCount] = useState(3)
-  const [neutralCount, setNeutralCount] = useState(2)
-  const [draftedPool, setDraftedPool] = useState<string[]>([])
+  const initialSlots = useMemo(() => buildInitialSlots(gameState.players), [])
+  const [impostorCount, setImpostorCount] = useState(initialSlots.impostorCount)
+  const [crewmateCount, setCrewmateCount] = useState(initialSlots.crewmateCount)
+  const [neutralCount, setNeutralCount] = useState(initialSlots.neutralCount)
+  const [impostorSlots, setImpostorSlots] = useState<string[]>(initialSlots.impostorSlots)
+  const [crewmateSlots, setCrewmateSlots] = useState<string[]>(initialSlots.crewmateSlots)
+  const [neutralSlots, setNeutralSlots] = useState<NeutralSlot[]>(initialSlots.neutralSlots)
   const [doubleAgentAdjusted, setDoubleAgentAdjusted] = useState(false)
+  const [appliedFlash, setAppliedFlash] = useState(false)
 
   const sortedPlayers = useMemo(
     () => gameState.players.slice().sort((a, b) => a.seatIndex - b.seatIndex),
     [gameState.players],
   )
 
+  const validPlayerIds = useMemo(
+    () => new Set(gameState.players.map((p) => p.id)),
+    [gameState.players],
+  )
+
+  const playerUsageCount = useMemo(() => {
+    const counts = new Map<string, number>()
+    const add = (id: string) => {
+      if (!id || !validPlayerIds.has(id)) return
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    impostorSlots.forEach(add)
+    crewmateSlots.forEach(add)
+    neutralSlots.forEach((s) => add(s.playerId))
+    return counts
+  }, [impostorSlots, crewmateSlots, neutralSlots, validPlayerIds])
+
+  const duplicateNames = useMemo(
+    () =>
+      sortedPlayers
+        .filter((p) => (playerUsageCount.get(p.id) ?? 0) > 1)
+        .map((p) => p.nickname),
+    [sortedPlayers, playerUsageCount],
+  )
+
+  const unassignedPlayersCount = useMemo(
+    () => sortedPlayers.filter((p) => (playerUsageCount.get(p.id) ?? 0) === 0).length,
+    [sortedPlayers, playerUsageCount],
+  )
+
   const joinUrl = roomCode ? buildJoinUrl(roomCode) : ''
   const poolTotal = impostorCount + crewmateCount + neutralCount
-  const hasDoubleAgentInPool = draftedPool.includes('podwojny-agent')
-  const showDoubleAgentAlert = hasDoubleAgentInPool && !doubleAgentAdjusted
+  const hasDoubleAgentInSlots = neutralSlots.some((s) => s.roleId === 'podwojny-agent')
+  const showDoubleAgentAlert = hasDoubleAgentInSlots && !doubleAgentAdjusted
   const endSeatOptions = gameState.mgAtTable ? [0, 1] : [0, 1, 2]
   const belowMinimum = impostorCount < 2 || neutralCount < 1 || crewmateCount < 2
 
@@ -101,67 +195,109 @@ export default function HostSetup({
     }
   }
 
-  const handleDraftPool = () => {
-    const pool: string[] = []
-    for (let i = 0; i < impostorCount; i++) pool.push('impostor')
-    for (let i = 0; i < crewmateCount; i++) pool.push('crewmate')
+  const updateImpostorCount = (raw: number) => {
+    const next = Math.max(0, Math.min(10, raw || 0))
+    setImpostorCount(next)
+    setImpostorSlots((prev) => syncStringSlots(prev, next))
+  }
 
-    const shuffledNeutrals = shuffle(NEUTRAL_ROLES.map((r) => r.id))
-    for (let i = 0; i < neutralCount; i++) {
-      if (i < shuffledNeutrals.length) {
-        pool.push(shuffledNeutrals[i])
-      } else {
-        pool.push(NEUTRAL_ROLES[Math.floor(Math.random() * NEUTRAL_ROLES.length)].id)
-      }
-    }
+  const updateCrewmateCount = (raw: number) => {
+    const next = Math.max(0, Math.min(12, raw || 0))
+    setCrewmateCount(next)
+    setCrewmateSlots((prev) => syncStringSlots(prev, next))
+  }
 
-    setDraftedPool(pool)
-    setDoubleAgentAdjusted(false)
+  const updateNeutralCount = (raw: number) => {
+    const next = Math.max(0, Math.min(10, raw || 0))
+    setNeutralCount(next)
+    setNeutralSlots((prev) => syncNeutralSlots(prev, next))
   }
 
   const handleApplyDoubleAgentRule = () => {
-    const next = [...draftedPool]
-    const impIdx = next.indexOf('impostor')
-    if (impIdx !== -1) {
-      next.splice(impIdx, 1)
+    // Odejmij 1 Impostora (najpierw puste pole, jeśli istnieje)
+    if (impostorCount > 0) {
+      const nextImps = [...impostorSlots]
+      const emptyIdx = nextImps.findIndex((id) => !id)
+      if (emptyIdx !== -1) nextImps.splice(emptyIdx, 1)
+      else nextImps.pop()
+      setImpostorSlots(nextImps)
+      setImpostorCount(nextImps.length)
     }
-    const usedNeutrals = new Set(next.filter((id) => getRoleById(id)?.faction === 'neutral'))
-    const available = NEUTRAL_ROLES.filter((r) => !usedNeutrals.has(r.id))
-    const source = available.length > 0 ? available : NEUTRAL_ROLES
-    const picked = source[Math.floor(Math.random() * source.length)]
-    if (picked) next.push(picked.id)
 
-    setDraftedPool(next)
-    setImpostorCount(next.filter((id) => getRoleById(id)?.faction === 'impostor').length)
-    setCrewmateCount(next.filter((id) => getRoleById(id)?.faction === 'crewmate').length)
-    setNeutralCount(next.filter((id) => getRoleById(id)?.faction === 'neutral').length)
+    // Dodaj 1 Neutralnego z domyślnie niewykorzystaną klasą
+    const usedIds = new Set(neutralSlots.map((s) => s.roleId))
+    const nextUnused = NEUTRAL_ROLES.find((r) => !usedIds.has(r.id)) ?? NEUTRAL_ROLES[0]
+    setNeutralSlots((prev) => [
+      ...prev,
+      { playerId: '', roleId: nextUnused?.id ?? 'patron' },
+    ])
+    setNeutralCount((c) => c + 1)
     setDoubleAgentAdjusted(true)
   }
 
-  const handleChangeDraftSlot = (index: number, nextRoleId: string) => {
-    const next = draftedPool.map((id, i) => (i === index ? nextRoleId : id))
-    setDraftedPool(next)
-    setImpostorCount(next.filter((id) => getRoleById(id)?.faction === 'impostor').length)
-    setCrewmateCount(next.filter((id) => getRoleById(id)?.faction === 'crewmate').length)
-    setNeutralCount(next.filter((id) => getRoleById(id)?.faction === 'neutral').length)
-    if (nextRoleId === 'podwojny-agent') {
-      setDoubleAgentAdjusted(false)
-    }
+  const handleClearManualSlots = () => {
+    setImpostorSlots(Array<string>(impostorCount).fill(''))
+    setCrewmateSlots(Array<string>(crewmateCount).fill(''))
+    setNeutralSlots((prev) => prev.map((s) => ({ ...s, playerId: '' })))
+    setDoubleAgentAdjusted(false)
   }
 
-  const handleDistributeRandomly = () => {
-    if (draftedPool.length === 0 || sortedPlayers.length === 0) return
-    const shuffledRoles = shuffle(draftedPool)
+  const handlePullFromCurrentRoles = () => {
+    const synced = buildInitialSlots(gameState.players)
+    setImpostorCount(synced.impostorCount)
+    setCrewmateCount(synced.crewmateCount)
+    setNeutralCount(synced.neutralCount)
+    setImpostorSlots(synced.impostorSlots)
+    setCrewmateSlots(synced.crewmateSlots)
+    setNeutralSlots(synced.neutralSlots)
+    setDoubleAgentAdjusted(false)
+  }
+
+  const handleApplyAssignments = () => {
+    if (duplicateNames.length > 0) return
     const assignments: Record<string, string | null> = {}
-    sortedPlayers.forEach((p, idx) => {
-      assignments[p.id] = shuffledRoles[idx] ?? null
-    })
+    for (const p of sortedPlayers) {
+      assignments[p.id] = null
+    }
+    for (const playerId of impostorSlots) {
+      if (playerId && validPlayerIds.has(playerId)) {
+        assignments[playerId] = 'impostor'
+      }
+    }
+    for (const playerId of crewmateSlots) {
+      if (playerId && validPlayerIds.has(playerId)) {
+        assignments[playerId] = 'crewmate'
+      }
+    }
+    for (const slot of neutralSlots) {
+      if (slot.playerId && validPlayerIds.has(slot.playerId)) {
+        assignments[slot.playerId] = slot.roleId || null
+      }
+    }
     onAssignRolesMap(assignments)
+    setAppliedFlash(true)
+    window.setTimeout(() => setAppliedFlash(false), 1800)
   }
 
   const handleManualRole = (player: Player, roleId: string) => {
     onAssignRolesMap({ [player.id]: roleId || null })
   }
+
+  const renderPlayerOptions = (currentSelectedId: string) => (
+    <>
+      <option value="">(wybierz gracza)</option>
+      {sortedPlayers.map((p) => {
+        const count = playerUsageCount.get(p.id) ?? 0
+        const usedElsewhere = count > 0 && p.id !== currentSelectedId
+        return (
+          <option key={p.id} value={p.id}>
+            #{p.seatIndex + 1} {p.nickname}
+            {usedElsewhere ? ' (przypisany)' : ''}
+          </option>
+        )
+      })}
+    </>
+  )
 
   const statusPillClass =
     hostStatus === 'open'
@@ -221,7 +357,12 @@ export default function HostSetup({
           <div className="text-amber-100">
             Wykryto zapisaną sesję z pokoju <strong>{savedResumeInfo.roomCode}</strong> (
             {savedResumeInfo.playerCount} graczy, etap:{' '}
-            {savedResumeInfo.phase === 'playing' ? 'Rozgrywka' : 'Lobby'}). Chcesz ją wznowić?
+            {savedResumeInfo.phase === 'playing'
+              ? 'Rozgrywka'
+              : savedResumeInfo.phase === 'finished'
+                ? 'Podsumowanie'
+                : 'Lobby'}
+            ). Chcesz ją wznowić?
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -242,7 +383,7 @@ export default function HostSetup({
         </div>
       )}
 
-      <main className="flex-1 grid grid-cols-1 xl:grid-cols-[330px_minmax(0,1fr)_350px] gap-3 min-h-0">
+      <main className="flex-1 grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)_390px] gap-3 min-h-0">
         {/* LEWA KOLUMNA: kod QR i gracze */}
         <aside className="bg-noir-surface border border-noir-border rounded-2xl p-3.5 flex flex-col gap-3">
           <div className="bg-noir-panel border border-noir-border rounded-xl p-3.5 text-center space-y-2.5">
@@ -508,28 +649,31 @@ export default function HostSetup({
           </div>
         </section>
 
-        {/* PRAWA KOLUMNA: dwuetapowe losowanie ról */}
-        <aside className="bg-noir-surface border border-noir-border rounded-2xl p-3.5 flex flex-col gap-3">
-          <div>
-            <h2 className="text-sm font-display font-bold tracking-wide">
-              Dwuetapowe losowanie ról
-            </h2>
-            <p className="text-[11px] text-muted-rose mt-0.5">
-              Najpierw wylosuj pulę i sprawdź, czy nie wypadł Podwójny agent — potem rozdaj role.
-            </p>
+        {/* PRAWA KOLUMNA: ręczny wybór Frakcja -> Gracz -> Klasa (neutralni) */}
+        <aside className="bg-noir-surface border border-noir-border rounded-2xl p-3.5 flex flex-col gap-3 xl:max-h-[calc(100vh-92px)] overflow-hidden">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-display font-bold tracking-wide flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 text-crimson-500 shrink-0" />
+                Przypisanie ról (ręcznie)
+              </h2>
+              <p className="text-[11px] text-muted-rose mt-0.5">
+                Ustaw liczebność frakcji, a poniżej wybierz: gracz (oraz klasę dla neutralnych).
+              </p>
+            </div>
           </div>
 
-          {/* Liczniki */}
-          <div className="bg-noir-panel border border-noir-border rounded-xl p-3 space-y-2.5 text-xs">
+          {/* Liczniki frakcji */}
+          <div className="bg-noir-panel border border-noir-border rounded-xl p-3 space-y-2.5 text-xs shrink-0">
             <div className="grid grid-cols-3 gap-2">
               <label className="space-y-1 text-center">
-                <span className="text-[11px] text-red-300 font-semibold block">Impostorzy</span>
+                <span className="text-[11px] text-red-300 font-semibold block">Impostors</span>
                 <input
                   type="number"
                   min={0}
                   max={10}
                   value={impostorCount}
-                  onChange={(e) => setImpostorCount(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => updateImpostorCount(Number(e.target.value))}
                   className="w-full py-1.5 rounded-lg bg-noir-surface border border-red-700/60 text-center font-bold focus:outline-none"
                 />
               </label>
@@ -540,7 +684,7 @@ export default function HostSetup({
                   min={0}
                   max={12}
                   value={crewmateCount}
-                  onChange={(e) => setCrewmateCount(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => updateCrewmateCount(Number(e.target.value))}
                   className="w-full py-1.5 rounded-lg bg-noir-surface border border-sky-700/60 text-center font-bold focus:outline-none"
                 />
               </label>
@@ -551,15 +695,15 @@ export default function HostSetup({
                   min={0}
                   max={10}
                   value={neutralCount}
-                  onChange={(e) => setNeutralCount(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => updateNeutralCount(Number(e.target.value))}
                   className="w-full py-1.5 rounded-lg bg-noir-surface border border-amber-700/60 text-center font-bold focus:outline-none"
                 />
               </label>
             </div>
 
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span className="text-muted-rose">
-                Razem w puli: <strong className="text-parchment">{poolTotal}</strong>
+                Pól razem: <strong className="text-parchment">{poolTotal}</strong>
               </span>
               {sortedPlayers.length > 0 && poolTotal !== sortedPlayers.length && (
                 <span className="text-amber-300">
@@ -574,88 +718,190 @@ export default function HostSetup({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleDraftPool}
-              className="w-full py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-display font-bold tracking-wider text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Shuffle className="w-4 h-4" />
-              1. Wylosuj pulę ról (podgląd MG)
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={handlePullFromCurrentRoles}
+                className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-noir-surface border border-noir-border hover:border-crimson-500 text-[11px] text-muted-rose hover:text-parchment cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                Pobierz ze stołu
+              </button>
+              <button
+                type="button"
+                onClick={handleClearManualSlots}
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-noir-surface border border-noir-border hover:border-red-400 text-[11px] text-muted-rose hover:text-red-200 cursor-pointer"
+                title="Wyczyść wybranych graczy we wszystkich polach"
+              >
+                <Eraser className="w-3 h-3" />
+                Wyczyść
+              </button>
+            </div>
           </div>
 
           {/* Ostrzeżenie o Podwójnym agencie */}
           {showDoubleAgentAlert && (
-            <div className="bg-amber-950/60 border-2 border-amber-400 rounded-xl p-3 space-y-2 text-xs">
+            <div className="bg-amber-950/60 border-2 border-amber-400 rounded-xl p-2.5 space-y-2 text-xs shrink-0">
               <div className="flex items-start gap-2 text-amber-100">
                 <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                 <span>
-                  W puli wylosował się <strong>Podwójny agent</strong>! Zgodnie z zasadami należy
-                  zmniejszyć liczbę Impostorów o 1 i zwiększyć Neutralnych o 1.
+                  Wybrano <strong>Podwójnego agenta</strong>! Zgodnie z zasadami należy zmniejszyć
+                  liczbę Impostorów o 1 i zwiększyć Neutralnych o 1.
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleApplyDoubleAgentRule}
-                className="w-full py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-noir-bg font-bold cursor-pointer"
+                className="w-full py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-noir-bg font-bold cursor-pointer"
               >
                 Skoryguj (-1 Impostor, +1 Neutralny)
               </button>
             </div>
           )}
 
-          {/* Podgląd wylosowanej puli */}
-          <div className="flex-1 bg-noir-panel border border-noir-border rounded-xl p-3 flex flex-col gap-2 min-h-[160px]">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-muted-rose uppercase tracking-wider text-[11px]">
-                Wylosowana pula ({draftedPool.length})
-              </span>
-              {doubleAgentAdjusted && (
-                <span className="text-[10px] text-emerald-300">Skorygowano</span>
+          {/* Lista pól: Frakcja -> Gracz -> Klasa (tylko dla neutralnych) */}
+          <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[180px] text-xs">
+            {/* Impostors */}
+            <div className="rounded-xl border border-red-800/60 bg-red-950/20 p-2.5 space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-red-300">
+                Impostors ({impostorSlots.length})
+              </div>
+              {impostorSlots.length === 0 ? (
+                <div className="text-[11px] text-muted-rose/75">Brak pól.</div>
+              ) : (
+                impostorSlots.map((playerId, idx) => {
+                  const isDup = Boolean(playerId) && (playerUsageCount.get(playerId) ?? 0) > 1
+                  return (
+                    <div key={`imp-${idx}`} className="flex items-center gap-2">
+                      <span className="text-[10px] text-red-300/80 w-4 text-right">{idx + 1}.</span>
+                      <select
+                        value={validPlayerIds.has(playerId) ? playerId : ''}
+                        onChange={(e) =>
+                          setImpostorSlots((prev) =>
+                            prev.map((v, i) => (i === idx ? e.target.value : v)),
+                          )
+                        }
+                        className={`flex-1 px-2 py-1.5 rounded-lg bg-noir-surface border text-xs focus:outline-none min-w-0 ${
+                          isDup ? 'border-red-400 text-red-200' : 'border-red-700/60'
+                        }`}
+                      >
+                        {renderPlayerOptions(playerId)}
+                      </select>
+                    </div>
+                  )
+                })
               )}
             </div>
 
-            {draftedPool.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center text-xs text-muted-rose/75 text-center px-2">
-                Kliknij „Wylosuj pulę ról”, aby zobaczyć wylosowane funkcje przed rozdaniem.
+            {/* Crewmates */}
+            <div className="rounded-xl border border-sky-800/60 bg-sky-950/20 p-2.5 space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                Crewmates ({crewmateSlots.length})
               </div>
-            ) : (
-              <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-1">
-                {draftedPool.map((roleId, idx) => {
-                  const role = getRoleById(roleId)
-                  const factionClass = role
-                    ? FACTION_META[role.faction].borderClass
-                    : 'border-noir-border'
+              {crewmateSlots.length === 0 ? (
+                <div className="text-[11px] text-muted-rose/75">Brak pól.</div>
+              ) : (
+                crewmateSlots.map((playerId, idx) => {
+                  const isDup = Boolean(playerId) && (playerUsageCount.get(playerId) ?? 0) > 1
                   return (
-                    <div key={`${roleId}-${idx}`} className="flex items-center gap-2">
-                      <span className="text-[10px] text-muted-rose w-4 text-right">
-                        {idx + 1}.
-                      </span>
+                    <div key={`crew-${idx}`} className="flex items-center gap-2">
+                      <span className="text-[10px] text-sky-300/80 w-4 text-right">{idx + 1}.</span>
                       <select
-                        value={roleId}
-                        onChange={(e) => handleChangeDraftSlot(idx, e.target.value)}
-                        className={`flex-1 px-2 py-1 rounded-lg bg-noir-surface border text-xs focus:outline-none ${factionClass}`}
+                        value={validPlayerIds.has(playerId) ? playerId : ''}
+                        onChange={(e) =>
+                          setCrewmateSlots((prev) =>
+                            prev.map((v, i) => (i === idx ? e.target.value : v)),
+                          )
+                        }
+                        className={`flex-1 px-2 py-1.5 rounded-lg bg-noir-surface border text-xs focus:outline-none min-w-0 ${
+                          isDup ? 'border-red-400 text-red-200' : 'border-sky-700/60'
+                        }`}
                       >
-                        {GAME_ROLES.map((r) => (
+                        {renderPlayerOptions(playerId)}
+                      </select>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            {/* Neutralni */}
+            <div className="rounded-xl border border-amber-700/60 bg-amber-950/20 p-2.5 space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Neutralni ({neutralSlots.length})
+              </div>
+              {neutralSlots.length === 0 ? (
+                <div className="text-[11px] text-muted-rose/75">Brak pól.</div>
+              ) : (
+                neutralSlots.map((slot, idx) => {
+                  const isDup =
+                    Boolean(slot.playerId) && (playerUsageCount.get(slot.playerId) ?? 0) > 1
+                  return (
+                    <div key={`neu-${idx}`} className="grid grid-cols-[16px_1fr_1fr] items-center gap-1.5">
+                      <span className="text-[10px] text-amber-300/80 text-right">{idx + 1}.</span>
+                      <select
+                        value={validPlayerIds.has(slot.playerId) ? slot.playerId : ''}
+                        onChange={(e) =>
+                          setNeutralSlots((prev) =>
+                            prev.map((v, i) =>
+                              i === idx ? { ...v, playerId: e.target.value } : v,
+                            ),
+                          )
+                        }
+                        className={`px-2 py-1.5 rounded-lg bg-noir-surface border text-xs focus:outline-none min-w-0 ${
+                          isDup ? 'border-red-400 text-red-200' : 'border-amber-700/60'
+                        }`}
+                      >
+                        {renderPlayerOptions(slot.playerId)}
+                      </select>
+                      <select
+                        value={slot.roleId}
+                        onChange={(e) => {
+                          const nextRoleId = e.target.value
+                          setNeutralSlots((prev) =>
+                            prev.map((v, i) => (i === idx ? { ...v, roleId: nextRoleId } : v)),
+                          )
+                          if (nextRoleId === 'podwojny-agent') {
+                            setDoubleAgentAdjusted(false)
+                          }
+                        }}
+                        className="px-2 py-1.5 rounded-lg bg-noir-surface border border-amber-500/70 text-amber-100 text-xs focus:outline-none min-w-0"
+                      >
+                        {NEUTRAL_ROLES.map((r) => (
                           <option key={r.id} value={r.id}>
-                            {r.name} ({FACTION_META[r.faction].shortLabel})
+                            {r.name}
                           </option>
                         ))}
                       </select>
                     </div>
                   )
-                })}
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Ostrzeżenia i zatwierdzenie */}
+          <div className="space-y-1.5 shrink-0">
+            {duplicateNames.length > 0 && (
+              <div className="text-[11px] text-red-100 bg-red-950/70 border border-red-500/80 rounded-lg px-2.5 py-1.5">
+                Duplikat gracza: <strong>{duplicateNames.join(', ')}</strong> — popraw przed
+                zastosowaniem.
+              </div>
+            )}
+            {duplicateNames.length === 0 && unassignedPlayersCount > 0 && (
+              <div className="text-[11px] text-muted-rose">
+                Nieprzypisanych graczy w panelu: <strong>{unassignedPlayersCount}</strong>.
               </div>
             )}
 
             <button
               type="button"
-              disabled={draftedPool.length === 0 || sortedPlayers.length === 0}
-              onClick={handleDistributeRandomly}
-              className="mt-auto w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-display font-bold tracking-wider text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+              disabled={sortedPlayers.length === 0 || duplicateNames.length > 0}
+              onClick={handleApplyAssignments}
+              className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-display font-bold tracking-wider text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              2. Rozdaj role losowo
+              {appliedFlash ? 'Zastosowano role!' : 'Zastosuj role do graczy'}
             </button>
           </div>
         </aside>

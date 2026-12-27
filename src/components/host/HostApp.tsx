@@ -4,12 +4,14 @@ import type {
   CardsDatabase,
   DeckCategory,
   GameState,
+  GameSummary,
   MgMessage,
   Player,
   PlayerStatus,
+  RevealedPlayerView,
   TableType,
 } from '../../types/game'
-import { GAME_ROLES } from '../../data/roles'
+import { GAME_ROLES, getRoleById } from '../../data/roles'
 import {
   HostPeerManager,
   buildPlayerSnapshot,
@@ -31,6 +33,8 @@ import {
 import type { MoveInsertTarget } from '../table/GameTable'
 import HostSetup from './HostSetup'
 import HostGame from './HostGame'
+import EndGameModal from './EndGameModal'
+import GameSummaryView from '../shared/GameSummaryView'
 
 interface HostAppProps {
   onBackToStart: () => void
@@ -86,6 +90,7 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
     readSavedSession(),
   )
   const [persistenceActive, setPersistenceActive] = useState(false)
+  const [showSummaryEditModal, setShowSummaryEditModal] = useState(false)
 
   const hostManagerRef = useRef<HostPeerManager | null>(null)
   const gameStateRef = useRef(gameState)
@@ -382,19 +387,59 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
   const handleRemovePlayer = (playerId: string) => {
     setGameState((prev) => ({
       ...prev,
-      players: prev.players.filter((p) => p.id !== playerId),
+      players: prev.players
+        .filter((p) => p.id !== playerId)
+        .map((p) => (p.patronTargetId === playerId ? { ...p, patronTargetId: null } : p)),
     }))
   }
 
   const handleAssignRolesMap = (assignments: Record<string, string | null>) => {
     setGameState((prev) => ({
       ...prev,
+      players: prev.players.map((p) => {
+        if (!Object.prototype.hasOwnProperty.call(assignments, p.id)) return p
+        const nextRoleId = assignments[p.id]
+        return {
+          ...p,
+          roleId: nextRoleId,
+          patronTargetId: nextRoleId === 'patron' ? (p.patronTargetId ?? null) : null,
+        }
+      }),
+    }))
+  }
+
+  const handleAssignPatronTarget = (patronId: string, targetId: string | null) => {
+    setGameState((prev) => ({
+      ...prev,
       players: prev.players.map((p) =>
-        Object.prototype.hasOwnProperty.call(assignments, p.id)
-          ? { ...p, roleId: assignments[p.id] }
+        p.id === patronId
+          ? { ...p, patronTargetId: targetId === patronId ? null : targetId }
           : p,
       ),
     }))
+  }
+
+  const handleRandomizePatronTarget = (patronId: string) => {
+    setGameState((prev) => {
+      const candidates = prev.players.filter((p) => p.id !== patronId)
+      if (candidates.length === 0) return prev
+      const takenByOthers = new Set(
+        prev.players
+          .filter((p) => p.id !== patronId && p.roleId === 'patron' && p.patronTargetId)
+          .map((p) => p.patronTargetId as string),
+      )
+      const preferred = candidates.filter((p) => !takenByOthers.has(p.id))
+      const pool = preferred.length > 0 ? preferred : candidates
+      const rand = new Uint32Array(1)
+      crypto.getRandomValues(rand)
+      const picked = pool[rand[0] % pool.length]
+      return {
+        ...prev,
+        players: prev.players.map((p) =>
+          p.id === patronId ? { ...p, patronTargetId: picked.id } : p,
+        ),
+      }
+    })
   }
 
   const handleStartGame = () => {
@@ -410,10 +455,13 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
     })
   }
 
-  const handleResetGame = () => {
+  const handleResetGame = (backToSetup = false) => {
+    setShowSummaryEditModal(false)
     setGameState((prev) => ({
       ...prev,
+      phase: backToSetup ? 'setup' : prev.phase,
       round: 1,
+      summary: null,
       deck: buildShuffledDecks(cardsCatalogRef.current),
       discard: createEmptyPiles(),
       aside: [],
@@ -423,7 +471,27 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
         playedCards: [],
         status: createDefaultStatus(),
         messages: [],
+        patronTargetId: null,
       })),
+    }))
+  }
+
+  const handleFinishGame = (summary: GameSummary) => {
+    setShowSummaryEditModal(false)
+    setGameState((prev) => ({
+      ...prev,
+      phase: 'finished',
+      round: summary.dayCount,
+      summary,
+    }))
+  }
+
+  const handleReopenGame = () => {
+    setShowSummaryEditModal(false)
+    setGameState((prev) => ({
+      ...prev,
+      phase: 'playing',
+      summary: null,
     }))
   }
 
@@ -564,12 +632,32 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
     })
   }
 
+  const handleReturnCardToHand = (playerId: string, instanceId: string) => {
+    setGameState((prev) => ({
+      ...prev,
+      players: prev.players.map((p) => {
+        if (p.id !== playerId) return p
+        const cardInst = p.playedCards.find((c) => c.instanceId === instanceId)
+        if (!cardInst) return p
+        const cleaned = { ...cardInst, values: {}, submitted: false }
+        return {
+          ...p,
+          playedCards: p.playedCards.filter((c) => c.instanceId !== instanceId),
+          hand: [...p.hand, cleaned],
+        }
+      }),
+    }))
+  }
+
   const handleShuffleDiscardIntoDeck = (category: DeckCategory) => {
     setGameState((prev) => ({
       ...prev,
       deck: {
         ...prev.deck,
-        [category]: shuffle([...prev.deck[category], ...prev.discard[category]]),
+        [category]: shuffle([
+          ...prev.deck[category].map((c) => ({ ...c, values: {}, submitted: false })),
+          ...prev.discard[category].map((c) => ({ ...c, values: {}, submitted: false })),
+        ]),
       },
       discard: { ...prev.discard, [category]: [] },
     }))
@@ -625,7 +713,51 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
     })
   }
 
-    if (gameState.phase === 'playing') {
+    if (gameState.phase === 'finished' && gameState.summary) {
+    const revealed: RevealedPlayerView[] = gameState.players.map((p) => {
+      const role = getRoleById(p.roleId)
+      return {
+        id: p.id,
+        nickname: p.nickname,
+        seatIndex: p.seatIndex,
+        connected: p.connected,
+        roleId: p.roleId,
+        roleName: role?.name ?? null,
+        faction: role?.faction ?? null,
+        status: p.status,
+        patronTargetId: p.patronTargetId ?? null,
+        handCount: p.hand.length,
+      }
+    })
+    return (
+      <>
+        <GameSummaryView
+          mode="host"
+          summary={gameState.summary}
+          tableType={gameState.tableType}
+          seatCount={gameState.seatCount}
+          mgAtTable={gameState.mgAtTable}
+          rectEndSeats={gameState.rectEndSeats}
+          rectSideCounts={rectSideCounts}
+          players={revealed}
+          onBackToGame={handleReopenGame}
+          onEditSummary={() => setShowSummaryEditModal(true)}
+          onNewGame={() => handleResetGame(true)}
+        />
+        {showSummaryEditModal && (
+          <EndGameModal
+            players={gameState.players}
+            initialDayCount={gameState.summary.dayCount}
+            initialSummary={gameState.summary}
+            onConfirm={handleFinishGame}
+            onClose={() => setShowSummaryEditModal(false)}
+          />
+        )}
+      </>
+    )
+  }
+
+  if (gameState.phase === 'playing') {
     return (
       <HostGame
         gameState={gameState}
@@ -633,7 +765,11 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
         cardsCatalog={cardsCatalog}
         rectSideCounts={rectSideCounts}
         onOpenSetup={() => setGameState((prev) => ({ ...prev, phase: 'setup' }))}
-        onResetGame={handleResetGame}
+        onResetGame={() => handleResetGame(false)}
+        onAssignPatronTarget={handleAssignPatronTarget}
+        onRandomizePatronTarget={handleRandomizePatronTarget}
+        onReturnCardToHand={handleReturnCardToHand}
+        onFinishGame={handleFinishGame}
         onChangeRound={(delta) =>
           setGameState((prev) => ({ ...prev, round: Math.max(1, prev.round + delta) }))
         }

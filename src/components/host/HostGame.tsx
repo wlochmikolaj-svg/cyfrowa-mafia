@@ -8,6 +8,8 @@ import {
   Crown,
   Dices,
   Eye,
+  Flag,
+  HeartHandshake,
   HeartPulse,
   Layers,
   MicOff,
@@ -23,6 +25,7 @@ import {
   Shuffle,
   Skull,
   Trash2,
+  Undo2,
   X,
 } from 'lucide-react'
 import type {
@@ -30,6 +33,7 @@ import type {
   CardInstance,
   DeckCategory,
   GameState,
+  GameSummary,
   Player,
   PlayerStatus,
   RectSideCounts,
@@ -40,6 +44,9 @@ import { FACTION_META } from '../table/tableUtils'
 import GameTable, { type MoveInsertTarget } from '../table/GameTable'
 import CardViewer from '../shared/CardViewer'
 import CriteriaDrawModal from './CriteriaDrawModal'
+import PlayedCardsModal from './PlayedCardsModal'
+import EndGameModal from './EndGameModal'
+import PlayerStatusBadges from '../player/PlayerStatusBadges'
 import { DECK_CATEGORIES, summarizeCardValues } from '../../utils/gameHelpers'
 import { buildJoinUrl } from '../../network/peerService'
 
@@ -68,6 +75,10 @@ interface HostGameProps {
   onGiveAsideCardToPlayer: (instanceId: string, playerId: string) => void
   onMoveAsideCardToDiscard: (instanceId: string) => void
   onRebuildDecks: () => void
+  onAssignPatronTarget: (patronId: string, targetId: string | null) => void
+  onRandomizePatronTarget: (patronId: string) => void
+  onReturnCardToHand: (playerId: string, instanceId: string) => void
+  onFinishGame: (summary: GameSummary) => void
 }
 
 type LeftTab = 'deck' | 'discard' | 'aside'
@@ -101,6 +112,10 @@ export default function HostGame({
   onMoveAsideCardToDiscard,
   onApplyDrawEffects,
   onRebuildDecks,
+  onAssignPatronTarget,
+  onRandomizePatronTarget,
+  onReturnCardToHand,
+  onFinishGame,
 }: HostGameProps) {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(
     () => gameState.players[0]?.id ?? null,
@@ -122,6 +137,9 @@ export default function HostGame({
   } | null>(null)
   const [votes, setVotes] = useState<Record<string, number>>({})
   const [showVotePanel, setShowVotePanel] = useState(false)
+  const [showPlayedModal, setShowPlayedModal] = useState(false)
+  const [showEndGameModal, setShowEndGameModal] = useState(false)
+  const [resolvedPlayedIds, setResolvedPlayedIds] = useState<string[]>([])
 
   const cardMap = useMemo(() => {
     const map = new Map<string, CardDefinition>()
@@ -155,6 +173,68 @@ export default function HostGame({
     () => gameState.players.filter((p) => p.connected).length,
     [gameState.players],
   )
+
+  const patronsMissingWard = useMemo(
+    () =>
+      sortedPlayers.filter(
+        (p) =>
+          p.roleId === 'patron' &&
+          (!p.patronTargetId ||
+            !gameState.players.some(
+              (t) => t.id === p.patronTargetId && t.id !== p.id,
+            )),
+      ),
+    [sortedPlayers, gameState.players],
+  )
+
+  const selectedPatronWard = useMemo(() => {
+    if (!selectedPlayer || selectedPlayer.roleId !== 'patron' || !selectedPlayer.patronTargetId) {
+      return null
+    }
+    return gameState.players.find((p) => p.id === selectedPlayer.patronTargetId) ?? null
+  }, [selectedPlayer, gameState.players])
+
+  const patronOfSelectedPlayer = useMemo(() => {
+    if (!selectedPlayer) return null
+    return (
+      sortedPlayers.find(
+        (p) => p.roleId === 'patron' && p.patronTargetId === selectedPlayer.id,
+      ) ?? null
+    )
+  }, [selectedPlayer, sortedPlayers])
+
+  const toggleResolvedPlayed = (instanceId: string) => {
+    setResolvedPlayedIds((prev) =>
+      prev.includes(instanceId) ? prev.filter((id) => id !== instanceId) : [...prev, instanceId],
+    )
+  }
+
+  const handleDiscardPlayed = (playerId: string, instanceId: string) => {
+    setResolvedPlayedIds((prev) => prev.filter((id) => id !== instanceId))
+    onMoveCardToDiscard(playerId, instanceId, 'played')
+  }
+
+  const handleAsidePlayed = (playerId: string, instanceId: string) => {
+    setResolvedPlayedIds((prev) => prev.filter((id) => id !== instanceId))
+    onMoveCardToAside(playerId, instanceId, 'played')
+  }
+
+  const handleReturnPlayedToHand = (playerId: string, instanceId: string) => {
+    setResolvedPlayedIds((prev) => prev.filter((id) => id !== instanceId))
+    onReturnCardToHand(playerId, instanceId)
+  }
+
+  const handleDiscardAllResolved = () => {
+    const resolvedSet = new Set(resolvedPlayedIds)
+    for (const p of gameState.players) {
+      for (const inst of p.playedCards) {
+        if (resolvedSet.has(inst.instanceId)) {
+          onMoveCardToDiscard(p.id, inst.instanceId, 'played')
+        }
+      }
+    }
+    setResolvedPlayedIds([])
+  }
 
   const adjustVotes = (playerId: string, delta: number) => {
     setVotes((prev) => {
@@ -257,11 +337,14 @@ export default function HostGame({
           </div>
         )}
 
-        {/* Dokładnie 2 opcje obsługi każdej użytej karty */}
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            onClick={() => onMoveCardToDiscard(player.id, inst.instanceId, from)}
+            onClick={() =>
+              from === 'played'
+                ? handleDiscardPlayed(player.id, inst.instanceId)
+                : onMoveCardToDiscard(player.id, inst.instanceId, from)
+            }
             className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-noir-panel border border-noir-border hover:border-red-400 text-[11px] font-semibold text-parchment cursor-pointer"
           >
             <Trash2 className="w-3 h-3 text-red-300" />
@@ -269,12 +352,26 @@ export default function HostGame({
           </button>
           <button
             type="button"
-            onClick={() => onMoveCardToAside(player.id, inst.instanceId, from)}
+            onClick={() =>
+              from === 'played'
+                ? handleAsidePlayed(player.id, inst.instanceId)
+                : onMoveCardToAside(player.id, inst.instanceId, from)
+            }
             className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-noir-panel border border-noir-border hover:border-amber-400 text-[11px] font-semibold text-amber-200 cursor-pointer"
           >
             <Archive className="w-3 h-3" />
             Odłóż na bok
           </button>
+          {from === 'played' && (
+            <button
+              type="button"
+              onClick={() => handleReturnPlayedToHand(player.id, inst.instanceId)}
+              className="col-span-2 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-noir-panel border border-noir-border hover:border-sky-400 text-[11px] font-semibold text-sky-200 cursor-pointer"
+            >
+              <Undo2 className="w-3 h-3" />
+              Cofnij na rękę (wyczyść pola)
+            </button>
+          )}
         </div>
       </div>
     )
@@ -331,9 +428,18 @@ export default function HostGame({
             </button>
             <button
               type="button"
+              onClick={() => setShowEndGameModal(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600/25 border border-amber-400/80 hover:bg-amber-600/40 text-amber-100 font-semibold cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Zakończ grę</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 if (window.confirm('Zresetować całą rozgrywkę i wyczyścić karty/statusy?')) {
                   resetAllVotes()
+                  setResolvedPlayedIds([])
                   onResetGame()
                 }
               }}
@@ -362,6 +468,18 @@ export default function HostGame({
           ))}
 
           <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPlayedModal(true)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                totalPlayedPending > 0
+                  ? 'bg-crimson-600/35 border-crimson-500 text-parchment hover:bg-crimson-600/50'
+                  : 'bg-noir-panel border-noir-border text-muted-rose hover:text-parchment'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              Zagrane ({totalPlayedPending})
+            </button>
             <button
               type="button"
               onClick={() => setShowVotePanel((prev) => !prev)}
@@ -620,6 +738,29 @@ export default function HostGame({
 
         {/* ŚRODEK: Rzut stołu z góry */}
         <section className="bg-noir-surface/60 border border-noir-border rounded-2xl p-3 flex flex-col gap-2 min-h-[420px]">
+          {patronsMissingWard.length > 0 && (
+            <div className="rounded-xl border border-sky-400/70 bg-sky-950/35 px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-200">
+                <HeartHandshake className="w-4 h-4 shrink-0" />
+                Wykryto Patrona bez podopiecznego:
+              </span>
+              {patronsMissingWard.map((patron) => (
+                <button
+                  key={patron.id}
+                  type="button"
+                  onClick={() => {
+                    onRandomizePatronTarget(patron.id)
+                    setSelectedPlayerId(patron.id)
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600/35 border border-sky-400/80 hover:bg-sky-500/45 text-sky-50 font-semibold text-[11px] cursor-pointer"
+                >
+                  <Dices className="w-3 h-3" />
+                  Wylosuj podopiecznego dla: {patron.nickname}
+                </button>
+              ))}
+            </div>
+          )}
+
           {totalPlayedPending > 0 && (
             <div className="rounded-xl border border-crimson-500/70 bg-crimson-700/20 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-crimson-glow">
@@ -635,6 +776,13 @@ export default function HostGame({
                   {p.nickname} ({p.playedCards.length})
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setShowPlayedModal(true)}
+                className="ml-auto px-2.5 py-0.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-[11px] cursor-pointer"
+              >
+                Otwórz okno Zagrane
+              </button>
             </div>
           )}
 
@@ -907,6 +1055,77 @@ export default function HostGame({
                   })}
                 </div>
 
+                {/* Relacja Patron <-> Podopieczny (ukryta przed podopiecznym) */}
+                {patronOfSelectedPlayer && (
+                  <div className="rounded-lg border border-sky-400/60 bg-sky-950/35 px-2.5 py-1.5 text-[11px] text-sky-100 flex items-center gap-1.5">
+                    <HeartHandshake className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                    <span>
+                      Status (ukryty przed graczem): <strong>Podopieczny</strong> — Patron:{' '}
+                      <strong>{patronOfSelectedPlayer.nickname}</strong>
+                    </span>
+                  </div>
+                )}
+
+                {selectedPlayer.roleId === 'patron' && (
+                  <div className="rounded-lg border border-sky-400/60 bg-sky-950/30 p-2.5 space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-sky-200 inline-flex items-center gap-1">
+                        <HeartHandshake className="w-3.5 h-3.5" />
+                        Podopieczny Patrona
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onRandomizePatronTarget(selectedPlayer.id)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-600/40 border border-sky-400/70 hover:bg-sky-500/50 text-sky-50 font-semibold cursor-pointer"
+                        >
+                          <Dices className="w-3 h-3" />
+                          Losuj
+                        </button>
+                        {selectedPlayer.patronTargetId && (
+                          <button
+                            type="button"
+                            onClick={() => onAssignPatronTarget(selectedPlayer.id, null)}
+                            className="px-2 py-0.5 rounded bg-noir-surface border border-noir-border hover:border-red-400 text-muted-rose hover:text-red-200 cursor-pointer"
+                          >
+                            Wyczyść
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <select
+                      value={selectedPlayer.patronTargetId ?? ''}
+                      onChange={(e) =>
+                        onAssignPatronTarget(selectedPlayer.id, e.target.value || null)
+                      }
+                      className="w-full px-2 py-1 rounded bg-noir-surface border border-sky-500/60 text-parchment text-xs"
+                    >
+                      <option value="">(brak podopiecznego)</option>
+                      {sortedPlayers
+                        .filter((p) => p.id !== selectedPlayer.id)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            #{p.seatIndex + 1} {p.nickname} (
+                            {getRoleById(p.roleId)?.name ?? 'brak roli'})
+                          </option>
+                        ))}
+                    </select>
+
+                    {selectedPatronWard && (
+                      <div className="space-y-1 pt-1 border-t border-sky-700/40">
+                        <div className="text-sky-100">
+                          Rola podopiecznego:{' '}
+                          <strong>
+                            {getRoleById(selectedPatronWard.roleId)?.name ?? 'brak roli'}
+                          </strong>
+                        </div>
+                        <PlayerStatusBadges status={selectedPatronWard.status} compact />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Głosy na gracza (tylko MG) */}
                 <div className="pt-2 border-t border-noir-border/70 flex items-center justify-between gap-2 text-xs">
                   <span className="text-[11px] text-amber-200 font-semibold inline-flex items-center gap-1">
@@ -1137,6 +1356,34 @@ export default function HostGame({
             </div>
           </div>
         </div>
+      )}
+
+      {showPlayedModal && (
+        <PlayedCardsModal
+          players={sortedPlayers}
+          cardMap={cardMap}
+          resolvedInstanceIds={resolvedPlayedIds}
+          onToggleResolved={toggleResolvedPlayed}
+          onSelectPlayer={(pid) => setSelectedPlayerId(pid)}
+          onInspectCard={(card, instance) => setInspectCard({ card, instance })}
+          onDiscard={handleDiscardPlayed}
+          onAside={handleAsidePlayed}
+          onReturnToHand={handleReturnPlayedToHand}
+          onDiscardAllResolved={handleDiscardAllResolved}
+          onClose={() => setShowPlayedModal(false)}
+        />
+      )}
+
+      {showEndGameModal && (
+        <EndGameModal
+          players={sortedPlayers}
+          initialDayCount={gameState.round}
+          onConfirm={(summary) => {
+            setShowEndGameModal(false)
+            onFinishGame(summary)
+          }}
+          onClose={() => setShowEndGameModal(false)}
+        />
       )}
 
       {inspectCard && (

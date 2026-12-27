@@ -2,6 +2,7 @@ import {
   Biohazard,
   Brain,
   Crown,
+  HeartHandshake,
   Layers,
   MicOff,
   Scale,
@@ -24,6 +25,10 @@ interface SeatBadgeProps {
   sourceLabel?: string
   isKnownImpostor?: boolean
   isKnownInfected?: boolean
+  isPatron?: boolean
+  isPatronWard?: boolean
+  isPatronWardProtected?: boolean
+  isCarrier?: boolean
   connected?: boolean
   alive?: boolean
   faction?: Faction
@@ -46,6 +51,10 @@ export default function SeatBadge({
   sourceLabel = 'ZAMIEŃ',
   isKnownImpostor = false,
   isKnownInfected = false,
+  isPatron = false,
+  isPatronWard = false,
+  isPatronWardProtected = false,
+  isCarrier = false,
   connected = true,
   alive = true,
   faction,
@@ -105,6 +114,8 @@ export default function SeatBadge({
     borderClass = 'border-red-500 ring-1 ring-red-500/50'
   } else if (isKnownInfected) {
     borderClass = 'border-lime-500 ring-1 ring-lime-500/50'
+  } else if (isPatronWard && !showHostDetails) {
+    borderClass = 'border-sky-400 ring-1 ring-sky-400/50'
   } else if (showHostDetails && factionMeta) {
     borderClass = factionMeta.borderClass
   }
@@ -125,10 +136,16 @@ export default function SeatBadge({
             : 'px-2.5 py-2 w-[124px]'
       }`}
     >
-      {/* Górne pigułki (TY / IMP / ZAMIEŃ / PRZENIEŚ) */}
-      {(isSelf || isKnownImpostor || isKnownInfected || isSwapSource) && (
+      {/* Górne pigułki (TY / IMP / ZAR / NOS / PAT / POD / PRZENIEŚ) */}
+      {(isSelf ||
+        isKnownImpostor ||
+        isKnownInfected ||
+        isPatron ||
+        isPatronWard ||
+        isCarrier ||
+        isSwapSource) && (
         <div
-          className={`absolute right-1.5 flex items-center gap-1 ${
+          className={`absolute right-1.5 flex flex-wrap justify-end max-w-[calc(100%-6px)] items-center gap-1 ${
             isSelf ? '-top-2.5' : '-top-2'
           }`}
         >
@@ -137,13 +154,40 @@ export default function SeatBadge({
               {sourceLabel}
             </span>
           )}
+          {isCarrier && (
+            <span
+              title="Nosiciel"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-lime-700 text-[9px] font-bold text-lime-50 leading-tight shadow"
+            >
+              <Biohazard className="w-2.5 h-2.5" />
+              {!compact && <span>NOS</span>}
+            </span>
+          )}
           {isKnownInfected && (
             <span
               title="Zarażony"
-              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-lime-600 text-[9px] font-bold text-noir-bg leading-tight shadow"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-lime-500 text-[9px] font-bold text-noir-bg leading-tight shadow"
             >
               <Biohazard className="w-2.5 h-2.5" />
               {!compact && <span>ZAR</span>}
+            </span>
+          )}
+          {isPatron && (
+            <span
+              title="Patron"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-amber-500/90 text-[9px] font-bold text-noir-bg leading-tight shadow"
+            >
+              <HeartHandshake className="w-2.5 h-2.5" />
+              {!compact && <span>PAT</span>}
+            </span>
+          )}
+          {isPatronWard && (
+            <span
+              title="Podopieczny Patrona"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-sky-500 text-[9px] font-bold text-noir-bg leading-tight shadow"
+            >
+              <HeartHandshake className="w-2.5 h-2.5" />
+              {!compact && <span>POD</span>}
             </span>
           )}
           {isKnownImpostor && (
@@ -177,7 +221,9 @@ export default function SeatBadge({
                   ? 'bg-red-500'
                   : isKnownInfected
                     ? 'bg-lime-400'
-                    : 'bg-emerald-400/80'
+                    : isPatronWard
+                      ? 'bg-sky-400'
+                      : 'bg-emerald-400/80'
             }`}
           />
         )}
@@ -259,6 +305,14 @@ export default function SeatBadge({
             </div>
           )}
         </>
+      )}
+
+      {/* Ikona osłony Patrona widoczna wyłącznie dla Patrona na jego podopiecznym */}
+      {!showHostDetails && isPatronWard && isPatronWardProtected && (
+        <div className="mt-1 flex items-center gap-1 text-[10px] text-sky-300 font-semibold">
+          <Shield className="w-3 h-3 shrink-0" />
+          {!compact && <span>Osłona aktywna</span>}
+        </div>
       )}
 
       {/* Liczba kart (wersja kompaktowa) i status rozłączenia dla gracza */}

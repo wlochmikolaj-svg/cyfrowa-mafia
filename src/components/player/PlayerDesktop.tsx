@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import {
   Eye,
   EyeOff,
+  HeartHandshake,
   LogOut,
   Mail,
   RefreshCw,
+  Shield,
   Wifi,
   WifiOff,
 } from 'lucide-react'
@@ -142,7 +144,9 @@ export default function PlayerDesktop({
               publicPlayers={snapshot.players}
               viewerSeatIndex={snapshot.mySeatIndex}
               knownImpostorIds={snapshot.knownImpostorIds}
-			  knownInfectedIds={snapshot.knownInfectedIds}
+              knownInfectedIds={snapshot.knownInfectedIds}
+              knownPatronWardId={snapshot.knownPatronWard?.id ?? null}
+              knownPatronWardProtected={snapshot.knownPatronWard?.protectedByPatron ?? false}
               centerTitle={`DZIEŃ ${snapshot.round}`}
               centerSubtitle={
                 revealRole && snapshot.myRole
@@ -156,6 +160,43 @@ export default function PlayerDesktop({
               <p className="mt-3 max-w-xl text-center text-xs text-muted-rose bg-noir-surface/80 border border-noir-border rounded-xl px-3.5 py-2">
                 {snapshot.myRole.description}
               </p>
+            )}
+            {revealRole && snapshot.myRole?.id === 'patron' && (
+              <div className="mt-2 max-w-xl w-full rounded-xl border border-sky-400/60 bg-sky-950/35 px-3.5 py-2 text-xs text-sky-100 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                {snapshot.knownPatronWard ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <HeartHandshake className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                      Podopieczny:{' '}
+                      <strong className="text-white">
+                        #{snapshot.knownPatronWard.seatIndex + 1} {snapshot.knownPatronWard.nickname}
+                      </strong>
+                      {snapshot.knownPatronWard.roleName && (
+                        <span className="text-sky-200">
+                          ({snapshot.knownPatronWard.roleName})
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${
+                        snapshot.knownPatronWard.protectedByPatron
+                          ? 'bg-sky-600/35 border-sky-300 text-sky-50'
+                          : 'bg-noir-panel/80 border-noir-border text-muted-rose'
+                      }`}
+                    >
+                      <Shield className="w-3 h-3 shrink-0" />
+                      {snapshot.knownPatronWard.protectedByPatron
+                        ? 'Osłona Patrona aktywna'
+                        : 'Brak osłony Patrona'}
+                    </span>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-sky-200/85">
+                    <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                    Podopieczny nie został jeszcze przypisany przez MG.
+                  </span>
+                )}
+              </div>
             )}
           </main>
 

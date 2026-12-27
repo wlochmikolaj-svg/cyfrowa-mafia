@@ -20,6 +20,7 @@ import GreenNotificationModal from '../shared/GreenNotificationModal'
 import CardViewer from '../shared/CardViewer'
 import PlayerMobile from './PlayerMobile'
 import PlayerDesktop from './PlayerDesktop'
+import GameSummaryView from '../shared/GameSummaryView'
 
 interface PlayerAppProps {
   device: DeviceType
@@ -231,6 +232,23 @@ export default function PlayerApp({
           </div>
         </div>
       </div>
+    )
+  }
+
+  if (snapshot.phase === 'finished' && snapshot.summary) {
+    return (
+      <GameSummaryView
+        mode="player"
+        summary={snapshot.summary}
+        tableType={snapshot.tableType}
+        seatCount={snapshot.seatCount}
+        mgAtTable={snapshot.mgAtTable}
+        rectEndSeats={snapshot.rectEndSeats}
+        rectSideCounts={snapshot.rectSideCounts}
+        players={snapshot.revealedPlayers ?? []}
+        myPlayerId={snapshot.myPlayerId}
+        onLeave={handleLeave}
+      />
     )
   }
 

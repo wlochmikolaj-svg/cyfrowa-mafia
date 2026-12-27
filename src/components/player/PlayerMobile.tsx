@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import {
   Eye,
   EyeOff,
+  HeartHandshake,
   Layers,
   LogOut,
   Mail,
   RefreshCw,
+  Shield,
   Table2,
   X,
 } from 'lucide-react'
@@ -148,6 +150,36 @@ export default function PlayerMobile({
             {snapshot.myRole.description}
           </p>
         )}
+        {revealRole && snapshot.myRole?.id === 'patron' && (
+          <div className="mt-2 rounded-xl border border-sky-400/60 bg-sky-950/35 px-3 py-2 text-[11px] text-sky-100 flex flex-wrap items-center justify-between gap-1.5">
+            {snapshot.knownPatronWard ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-semibold min-w-0">
+                  <HeartHandshake className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                  <span className="truncate">
+                    Podopieczny: <strong className="text-white">{snapshot.knownPatronWard.nickname}</strong>
+                    {snapshot.knownPatronWard.roleName ? ` (${snapshot.knownPatronWard.roleName})` : ''}
+                  </span>
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-semibold shrink-0 ${
+                    snapshot.knownPatronWard.protectedByPatron
+                      ? 'bg-sky-600/35 border-sky-300 text-sky-50'
+                      : 'bg-noir-panel/80 border-noir-border text-muted-rose'
+                  }`}
+                >
+                  <Shield className="w-3 h-3 shrink-0" />
+                  {snapshot.knownPatronWard.protectedByPatron ? 'Osłona aktywna' : 'Brak osłony'}
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-sky-200/85">
+                <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                Podopieczny nie został jeszcze przypisany przez MG.
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Aktualne statusy gracza */}
@@ -286,6 +318,8 @@ export default function PlayerMobile({
               viewerSeatIndex={snapshot.mySeatIndex}
               knownImpostorIds={snapshot.knownImpostorIds}
               knownInfectedIds={snapshot.knownInfectedIds}
+              knownPatronWardId={snapshot.knownPatronWard?.id ?? null}
+              knownPatronWardProtected={snapshot.knownPatronWard?.protectedByPatron ?? false}
               compact
               centerTitle={`DZIEŃ ${snapshot.round}`}
               centerSubtitle="Widok stołu"
@@ -298,6 +332,12 @@ export default function PlayerMobile({
             {snapshot.knownInfectedIds.length > 0 && (
               <p className="text-[11px] text-center text-lime-300">
                 Limonkową ramką i ikoną skażenia oznaczono zarażonych przez Ciebie graczy.
+              </p>
+            )}
+            {snapshot.knownPatronWard && (
+              <p className="text-[11px] text-center text-sky-300">
+                Błękitną ramką i znacznikiem <strong>POD</strong> oznaczono Twojego podopiecznego
+                {snapshot.knownPatronWard.protectedByPatron ? ' (osłona Patrona aktywna).' : '.'}
               </p>
             )}
           </div>

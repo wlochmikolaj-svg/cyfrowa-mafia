@@ -145,6 +145,7 @@ export default function NetworkSandbox({
       discard: createEmptyPiles(),
       aside: [],
       greenCardBgUrl,
+      redCardBgUrl: '',
     }),
     [players, greenCardBgUrl],
   )

@@ -74,7 +74,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export default function DevEditor({ onBack }: DevEditorProps) {
-  const [db, setDb] = useState<CardsDatabase>({ greenCardBgUrl: '', cards: [] })
+  const [db, setDb] = useState<CardsDatabase>({
+    greenCardBgUrl: '',
+    redCardBgUrl: '',
+    cards: [],
+  })
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null)
   const [tool, setTool] = useState<EditorTool>('cursor')
@@ -96,6 +100,7 @@ export default function DevEditor({ onBack }: DevEditorProps) {
   const canvasRef = useRef<HTMLDivElement | null>(null)
   const cardImgInputRef = useRef<HTMLInputElement | null>(null)
   const greenImgInputRef = useRef<HTMLInputElement | null>(null)
+  const redImgInputRef = useRef<HTMLInputElement | null>(null)
   const importJsonInputRef = useRef<HTMLInputElement | null>(null)
 
   const selectedCard = useMemo(
@@ -125,6 +130,7 @@ export default function DevEditor({ onBack }: DevEditorProps) {
 
         const normalized: CardsDatabase = {
           greenCardBgUrl: typeof data.greenCardBgUrl === 'string' ? data.greenCardBgUrl : '',
+          redCardBgUrl: typeof data.redCardBgUrl === 'string' ? data.redCardBgUrl : '',
           cards: Array.isArray(data.cards) ? data.cards : [],
         }
         setDb(normalized)
@@ -141,6 +147,7 @@ export default function DevEditor({ onBack }: DevEditorProps) {
             if (!cancelled) {
               const normalized: CardsDatabase = {
                 greenCardBgUrl: typeof data.greenCardBgUrl === 'string' ? data.greenCardBgUrl : '',
+                redCardBgUrl: typeof data.redCardBgUrl === 'string' ? data.redCardBgUrl : '',
                 cards: Array.isArray(data.cards) ? data.cards : [],
               }
               setDb(normalized)
@@ -330,6 +337,23 @@ export default function DevEditor({ onBack }: DevEditorProps) {
     }
   }
 
+  const handleRedBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setStatusMessage('')
+    try {
+      const url = await uploadImageFile(file)
+      updateDb((prev) => ({ ...prev, redCardBgUrl: url }))
+    } catch (err) {
+      setSaveStatus('error')
+      setStatusMessage(err instanceof Error ? err.message : 'Nie udało się wgrać tła czerwonej karty.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -352,6 +376,7 @@ export default function DevEditor({ onBack }: DevEditorProps) {
       }
       const nextDb: CardsDatabase = {
         greenCardBgUrl: typeof parsed.greenCardBgUrl === 'string' ? parsed.greenCardBgUrl : '',
+        redCardBgUrl: typeof parsed.redCardBgUrl === 'string' ? parsed.redCardBgUrl : '',
         cards: parsed.cards,
       }
       updateDb(() => nextDb)
@@ -674,6 +699,44 @@ export default function DevEditor({ onBack }: DevEditorProps) {
                 className="mt-1 text-[11px] px-2 py-0.5 rounded bg-emerald-800/70 hover:bg-emerald-700 text-emerald-50 transition cursor-pointer"
               >
                 {db.greenCardBgUrl ? 'Zmień grafikę' : 'Wgraj grafikę'}
+              </button>
+            </div>
+          </div>
+
+          {/* Tło czerwonej karty powiadomień */}
+          <div className="bg-red-950/30 border border-red-700/50 rounded-xl p-2.5 flex items-center gap-2.5">
+            <div className="w-10 h-14 rounded bg-red-950 border border-red-500/50 overflow-hidden shrink-0 flex items-center justify-center">
+              {db.redCardBgUrl ? (
+                <img
+                  src={db.redCardBgUrl}
+                  alt="Czerwona karta MG"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <ImagePlus className="w-4 h-4 text-red-300/80" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-semibold text-red-200">
+                Czerwona karta (tło MG)
+              </div>
+              <p className="text-[11px] text-red-100/70 truncate">
+                Ważne / alarmowe wiadomości
+              </p>
+              <input
+                ref={redImgInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleRedBgUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => redImgInputRef.current?.click()}
+                disabled={uploading}
+                className="mt-1 text-[11px] px-2 py-0.5 rounded bg-red-800/70 hover:bg-red-700 text-red-50 transition cursor-pointer"
+              >
+                {db.redCardBgUrl ? 'Zmień grafikę' : 'Wgraj grafikę'}
               </button>
             </div>
           </div>

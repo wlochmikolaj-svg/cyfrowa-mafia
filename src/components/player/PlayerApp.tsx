@@ -278,6 +278,7 @@ export default function PlayerApp({
         <GreenNotificationModal
           message={activeMessage}
           greenCardBgUrl={greenBg}
+          redCardBgUrl={snapshot.redCardBgUrl}
           remainingCount={Math.max(0, unreadQueue.length - 1)}
           onMarkRead={() => handleMarkRead(activeMessage)}
         />

@@ -120,6 +120,8 @@ export default function HostGame({
     card: CardDefinition
     instance: CardInstance
   } | null>(null)
+  const [votes, setVotes] = useState<Record<string, number>>({})
+  const [showVotePanel, setShowVotePanel] = useState(false)
 
   const cardMap = useMemo(() => {
     const map = new Map<string, CardDefinition>()
@@ -153,6 +155,30 @@ export default function HostGame({
     () => gameState.players.filter((p) => p.connected).length,
     [gameState.players],
   )
+
+  const adjustVotes = (playerId: string, delta: number) => {
+    setVotes((prev) => {
+      const next = Math.max(0, (prev[playerId] ?? 0) + delta)
+      return { ...prev, [playerId]: next }
+    })
+  }
+
+  const resetAllVotes = () => {
+    setVotes({})
+  }
+
+  const voteStats = useMemo(() => {
+    let total = 0
+    let max = 0
+    for (const p of sortedPlayers) {
+      const count = votes[p.id] ?? 0
+      total += count
+      if (count > max) max = count
+    }
+    const leaders =
+      max > 0 ? sortedPlayers.filter((p) => (votes[p.id] ?? 0) === max) : []
+    return { total, max, leaders }
+  }, [sortedPlayers, votes])
 
   const handleSendMsgSubmit = () => {
     if (!selectedPlayer || !msgText.trim()) return
@@ -307,6 +333,7 @@ export default function HostGame({
               type="button"
               onClick={() => {
                 if (window.confirm('Zresetować całą rozgrywkę i wyczyścić karty/statusy?')) {
+                  resetAllVotes()
                   onResetGame()
                 }
               }}
@@ -335,6 +362,18 @@ export default function HostGame({
           ))}
 
           <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowVotePanel((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                showVotePanel
+                  ? 'bg-amber-600/30 border-amber-400 text-amber-200'
+                  : 'bg-noir-panel border-noir-border text-parchment hover:border-amber-400/70'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5 text-amber-300" />
+              Głosy ({voteStats.total})
+            </button>
             <button
               type="button"
               onClick={() => setShowCriteriaModal(true)}
@@ -629,6 +668,135 @@ export default function HostGame({
               }}
             />
           </div>
+
+          {showVotePanel && (
+            <div className="rounded-xl border border-amber-500/50 bg-noir-panel/90 p-3 space-y-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Scale className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span className="font-display font-bold text-amber-200">
+                    Licznik głosów (tylko MG)
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-noir-surface border border-noir-border text-muted-rose">
+                    Łącznie: {voteStats.total}
+                  </span>
+                  {voteStats.leaders.length > 0 && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-400/70 text-amber-200 font-semibold truncate">
+                      {voteStats.leaders.length === 1
+                        ? `Prowadzi: ${voteStats.leaders[0].nickname} (${voteStats.max})`
+                        : `Remis (${voteStats.max}): ${voteStats.leaders.map((p) => p.nickname).join(', ')}`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={voteStats.total === 0}
+                    onClick={resetAllVotes}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-noir-surface border border-noir-border hover:border-red-400 disabled:opacity-40 text-[11px] text-parchment cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Wyzeruj głosy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowVotePanel(false)}
+                    className="p-1 rounded-lg bg-noir-surface border border-noir-border hover:border-amber-400 text-muted-rose hover:text-parchment cursor-pointer"
+                    title="Zwiń licznik"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {sortedPlayers.length === 0 ? (
+                <div className="text-xs text-muted-rose text-center py-2">
+                  Brak graczy przy stole.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5">
+                  {sortedPlayers.map((p) => {
+                    const count = votes[p.id] ?? 0
+                    const isLeader = voteStats.max > 0 && count === voteStats.max
+                    return (
+                      <div
+                        key={p.id}
+                        className={`rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs ${
+                          isLeader
+                            ? 'bg-amber-950/45 border-amber-400/80'
+                            : 'bg-noir-surface border-noir-border'
+                        } ${!p.status.alive ? 'opacity-55' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPlayerId(p.id)}
+                          className="min-w-0 text-left flex-1 cursor-pointer"
+                        >
+                          <div className="font-semibold truncate flex items-center gap-1">
+                            <span className="truncate">{p.nickname}</span>
+                            {p.status.doubleVote && (
+                              <span
+                                title="Ma status Podwójny głos"
+                                className="px-1 py-0.2 rounded bg-amber-950 border border-amber-400/70 text-[9px] text-amber-200 font-bold shrink-0"
+                              >
+                                2×
+                              </span>
+                            )}
+                            {p.status.muted && (
+                              <span title="Wyciszony" className="text-orange-300 shrink-0">
+                                <MicOff className="w-3 h-3" />
+                              </span>
+                            )}
+                            {!p.status.alive && (
+                              <span title="Wyeliminowany" className="text-red-300 shrink-0">
+                                <Skull className="w-3 h-3" />
+                              </span>
+                            )}
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={count === 0}
+                            onClick={() => adjustVotes(p.id, -1)}
+                            className="w-6 h-6 rounded bg-noir-panel border border-noir-border hover:border-red-400 disabled:opacity-35 text-[11px] font-bold flex items-center justify-center cursor-pointer"
+                            title="Odejmij 1 głos"
+                          >
+                            -1
+                          </button>
+                          <span
+                            className={`min-w-[24px] text-center font-display font-bold text-sm ${
+                              isLeader ? 'text-amber-200' : 'text-parchment'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => adjustVotes(p.id, 1)}
+                            className="w-6 h-6 rounded bg-noir-panel border border-noir-border hover:border-emerald-400 text-[11px] font-bold flex items-center justify-center cursor-pointer"
+                            title="Dodaj 1 głos"
+                          >
+                            +1
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => adjustVotes(p.id, 2)}
+                            className="px-1.5 h-6 rounded bg-amber-950/60 border border-amber-500/60 hover:bg-amber-800/60 text-amber-200 text-[10px] font-bold flex items-center justify-center cursor-pointer"
+                            title="Dodaj 2 głosy (np. osoba z podwójnym głosem)"
+                          >
+                            +2
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* PRAWY PANEL: Inspektor wybranego gracza */}
@@ -737,6 +905,41 @@ export default function HostGame({
                       </button>
                     )
                   })}
+                </div>
+
+                {/* Głosy na gracza (tylko MG) */}
+                <div className="pt-2 border-t border-noir-border/70 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[11px] text-amber-200 font-semibold inline-flex items-center gap-1">
+                    <Scale className="w-3.5 h-3.5" />
+                    Głosy (tylko MG):
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={(votes[selectedPlayer.id] ?? 0) === 0}
+                      onClick={() => adjustVotes(selectedPlayer.id, -1)}
+                      className="px-2 py-1 rounded-lg bg-noir-surface border border-noir-border hover:border-red-400 disabled:opacity-35 text-[11px] font-bold cursor-pointer"
+                    >
+                      -1
+                    </button>
+                    <span className="min-w-[26px] text-center font-display font-bold text-sm text-amber-200">
+                      {votes[selectedPlayer.id] ?? 0}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => adjustVotes(selectedPlayer.id, 1)}
+                      className="px-2 py-1 rounded-lg bg-noir-surface border border-noir-border hover:border-emerald-400 text-[11px] font-bold cursor-pointer"
+                    >
+                      +1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => adjustVotes(selectedPlayer.id, 2)}
+                      className="px-2 py-1 rounded-lg bg-amber-950/60 border border-amber-500/60 hover:bg-amber-800/60 text-amber-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      +2
+                    </button>
+                  </div>
                 </div>
               </div>
 

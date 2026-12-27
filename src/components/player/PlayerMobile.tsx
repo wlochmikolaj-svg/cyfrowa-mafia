@@ -285,6 +285,7 @@ export default function PlayerMobile({
               publicPlayers={snapshot.players}
               viewerSeatIndex={snapshot.mySeatIndex}
               knownImpostorIds={snapshot.knownImpostorIds}
+              knownInfectedIds={snapshot.knownInfectedIds}
               compact
               centerTitle={`DZIEŃ ${snapshot.round}`}
               centerSubtitle="Widok stołu"
@@ -292,6 +293,11 @@ export default function PlayerMobile({
             {snapshot.knownImpostorIds.length > 0 && (
               <p className="text-[11px] text-center text-red-300">
                 Czerwonym znacznikiem <strong>IMP</strong> oznaczono pozostałych Impostorów.
+              </p>
+            )}
+            {snapshot.knownInfectedIds.length > 0 && (
+              <p className="text-[11px] text-center text-lime-300">
+                Limonkową ramką i ikoną skażenia oznaczono zarażonych przez Ciebie graczy.
               </p>
             )}
           </div>

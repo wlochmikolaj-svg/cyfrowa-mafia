@@ -58,6 +58,7 @@ function createInitialGameState(): GameState {
     discard: createEmptyPiles(),
     aside: [],
     greenCardBgUrl: '',
+	redCardBgUrl: ''
   }
 }
 
@@ -106,6 +107,7 @@ export default function HostApp({ onBackToStart }: HostAppProps) {
         setGameState((prev) => ({
           ...prev,
           greenCardBgUrl: greenBg || prev.greenCardBgUrl,
+		  redCardBgUrl: typeof data.redCardBgUrl === 'string' ? data.redCardBgUrl : ''
         }))
       })
       .catch(() => {

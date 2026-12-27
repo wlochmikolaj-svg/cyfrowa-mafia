@@ -23,6 +23,7 @@ interface SeatBadgeProps {
   isSwapSource?: boolean
   sourceLabel?: string
   isKnownImpostor?: boolean
+  isKnownInfected?: boolean
   connected?: boolean
   alive?: boolean
   faction?: Faction
@@ -44,6 +45,7 @@ export default function SeatBadge({
   isSwapSource = false,
   sourceLabel = 'ZAMIEŃ',
   isKnownImpostor = false,
+  isKnownInfected = false,
   connected = true,
   alive = true,
   faction,
@@ -101,6 +103,8 @@ export default function SeatBadge({
     surfaceClass = 'bg-gradient-to-b from-amber-900/60 via-noir-panel to-noir-panel'
   } else if (isKnownImpostor) {
     borderClass = 'border-red-500 ring-1 ring-red-500/50'
+  } else if (isKnownInfected) {
+    borderClass = 'border-lime-500 ring-1 ring-lime-500/50'
   } else if (showHostDetails && factionMeta) {
     borderClass = factionMeta.borderClass
   }
@@ -122,7 +126,7 @@ export default function SeatBadge({
       }`}
     >
       {/* Górne pigułki (TY / IMP / ZAMIEŃ / PRZENIEŚ) */}
-      {(isSelf || isKnownImpostor || isSwapSource) && (
+      {(isSelf || isKnownImpostor || isKnownInfected || isSwapSource) && (
         <div
           className={`absolute right-1.5 flex items-center gap-1 ${
             isSelf ? '-top-2.5' : '-top-2'
@@ -131,6 +135,15 @@ export default function SeatBadge({
           {isSwapSource && (
             <span className="px-1.5 py-0.2 rounded bg-amber-500 text-[9px] font-bold text-noir-bg leading-tight shadow">
               {sourceLabel}
+            </span>
+          )}
+          {isKnownInfected && (
+            <span
+              title="Zarażony"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-lime-600 text-[9px] font-bold text-noir-bg leading-tight shadow"
+            >
+              <Biohazard className="w-2.5 h-2.5" />
+              {!compact && <span>ZAR</span>}
             </span>
           )}
           {isKnownImpostor && (
@@ -162,7 +175,9 @@ export default function SeatBadge({
                 ? 'bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.9)]'
                 : isKnownImpostor
                   ? 'bg-red-500'
-                  : 'bg-emerald-400/80'
+                  : isKnownInfected
+                    ? 'bg-lime-400'
+                    : 'bg-emerald-400/80'
             }`}
           />
         )}

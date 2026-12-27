@@ -137,6 +137,13 @@ export function buildPlayerSnapshot(
         .map((p) => p.id)
     : []
 
+  const canSeeInfected = myRole?.id === 'nosiciel'
+  const knownInfectedIds = canSeeInfected
+    ? gameState.players
+        .filter((p) => p.id !== targetPlayer.id && p.status.infected)
+        .map((p) => p.id)
+    : []
+
   return {
     phase: gameState.phase,
     round: gameState.round,
@@ -150,7 +157,10 @@ export function buildPlayerSnapshot(
     myRole,
     myHand: targetPlayer.hand,
     myPlayedCards: targetPlayer.playedCards,
-    myStatus: targetPlayer.status,
+    myStatus: {
+      ...targetPlayer.status,
+      infected: false,
+    },
     myMessages: targetPlayer.messages,
     players: gameState.players.map((p) => ({
       id: p.id,
@@ -161,8 +171,10 @@ export function buildPlayerSnapshot(
       handCount: p.hand.length,
     })),
     knownImpostorIds,
+    knownInfectedIds,
     cardCatalog,
     greenCardBgUrl: gameState.greenCardBgUrl,
+    redCardBgUrl: gameState.redCardBgUrl,
   }
 }
 

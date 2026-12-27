@@ -52,6 +52,7 @@ export interface CardDefinition {
 
 export interface CardsDatabase {
   greenCardBgUrl: string
+  redCardBgUrl: string
   cards: CardDefinition[]
 }
 
@@ -118,6 +119,7 @@ export interface GameState {
   discard: PileMap
   aside: CardInstance[]
   greenCardBgUrl: string
+  redCardBgUrl: string
 }
 
 /** Publiczne dane gracza widoczne dla innych na stole */
@@ -148,8 +150,10 @@ export interface PlayerSnapshot {
   myMessages: MgMessage[]
   players: PublicPlayerView[]
   knownImpostorIds: string[]
+  knownInfectedIds: string[]
   cardCatalog: CardDefinition[]
   greenCardBgUrl: string
+  redCardBgUrl: string
 }
 
 export type PeerToHostMsg =

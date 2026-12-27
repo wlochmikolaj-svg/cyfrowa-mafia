@@ -4,6 +4,7 @@ import type { MgMessage } from '../../types/game'
 interface GreenNotificationModalProps {
   message: MgMessage
   greenCardBgUrl: string
+  redCardBgUrl?: string
   remainingCount?: number
   onMarkRead: () => void
 }
@@ -11,10 +12,12 @@ interface GreenNotificationModalProps {
 export default function GreenNotificationModal({
   message,
   greenCardBgUrl,
+  redCardBgUrl = '',
   remainingCount = 0,
   onMarkRead,
 }: GreenNotificationModalProps) {
   const isRed = message.tone === 'red'
+  const bgUrl = isRed ? redCardBgUrl : greenCardBgUrl
   const timeLabel = new Date(message.timestamp).toLocaleTimeString('pl-PL', {
     hour: '2-digit',
     minute: '2-digit',
@@ -29,10 +32,10 @@ export default function GreenNotificationModal({
             : 'border-felt-green-border shadow-[0_0_50px_rgba(34,197,94,0.3)] bg-gradient-to-b from-emerald-900 via-felt-green to-emerald-950'
         }`}
       >
-        {!isRed && greenCardBgUrl && (
+        {bgUrl && (
           <img
-            src={greenCardBgUrl}
-            alt="Zielona karta MG"
+            src={bgUrl}
+            alt={isRed ? 'Czerwona karta MG' : 'Zielona karta MG'}
             className="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none"
           />
         )}

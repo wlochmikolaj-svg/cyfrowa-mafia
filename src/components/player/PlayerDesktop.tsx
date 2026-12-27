@@ -142,6 +142,7 @@ export default function PlayerDesktop({
               publicPlayers={snapshot.players}
               viewerSeatIndex={snapshot.mySeatIndex}
               knownImpostorIds={snapshot.knownImpostorIds}
+			  knownInfectedIds={snapshot.knownInfectedIds}
               centerTitle={`DZIEŃ ${snapshot.round}`}
               centerSubtitle={
                 revealRole && snapshot.myRole

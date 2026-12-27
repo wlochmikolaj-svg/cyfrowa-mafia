@@ -39,6 +39,7 @@ interface GameTableProps {
   publicPlayers?: PublicPlayerView[]
   viewerSeatIndex?: number | null
   knownImpostorIds?: string[]
+  knownInfectedIds?: string[]
   /** Wspólne */
   centerTitle?: string
   centerSubtitle?: string
@@ -63,6 +64,7 @@ export default function GameTable({
   publicPlayers = [],
   viewerSeatIndex = null,
   knownImpostorIds = [],
+  knownInfectedIds = [],
   centerTitle = 'STÓŁ GRY',
   centerSubtitle,
   compact = false,
@@ -147,6 +149,7 @@ export default function GameTable({
 
     const isSelf = viewerSeatIndex !== null && seatIdx === viewerSeatIndex
     const isKnownImp = !isSelf && impostorSet.has(p.id)
+    const isKnownInfected = !isSelf && knownInfectedIds.includes(p.id)
 
     return (
       <SeatBadge
@@ -156,6 +159,7 @@ export default function GameTable({
         viewMode="player"
         isSelf={isSelf}
         isKnownImpostor={isKnownImp}
+        isKnownInfected={isKnownInfected}
         connected={p.connected}
         alive={p.alive}
         handCount={p.handCount}

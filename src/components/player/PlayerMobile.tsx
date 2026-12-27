@@ -53,7 +53,7 @@ export default function PlayerMobile({
   const roleMeta = snapshot.myRole ? FACTION_META[snapshot.myRole.faction] : null
 
   return (
-    <div className="min-h-screen bg-noir-bg text-parchment flex flex-col">
+    <div className="min-h-dvh overflow-x-hidden bg-noir-bg text-parchment flex flex-col">
       {/* Górny pasek */}
       <header className="bg-noir-surface border-b border-noir-border px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
@@ -262,7 +262,7 @@ export default function PlayerMobile({
           onClick={() => setShowTableModal(false)}
         >
           <div
-            className="w-full max-w-md max-h-[92vh] bg-noir-surface border border-noir-border rounded-2xl p-3 flex flex-col gap-3 overflow-y-auto"
+            className="w-full max-w-md max-h-[92dvh] bg-noir-surface border border-noir-border rounded-2xl p-3 flex flex-col gap-3 overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -320,7 +320,7 @@ export default function PlayerMobile({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto space-y-2">
+            <div className="flex-1 overflow-y-auto overscroll-contain space-y-2">
               {snapshot.myMessages.length === 0 ? (
                 <div className="text-xs text-muted-rose text-center py-8">
                   Nie masz jeszcze żadnych wiadomości od Mistrza Gry.

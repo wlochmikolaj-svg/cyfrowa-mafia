@@ -32,6 +32,8 @@
     background-color: var(--color-noir-bg);
     color: var(--color-parchment);
     font-family: var(--font-sans);
+	overscroll-behavior-y: none;
+	overscroll-behavior: none;
   }
 
   h1,

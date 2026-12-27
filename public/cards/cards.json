@@ -1,4 +1,805 @@
 {
   "greenCardBgUrl": "",
-  "cards": []
+  "redCardBgUrl": "",
+  "cards": [
+    {
+      "id": "card-my6f0575-0xp4",
+      "name": "Uwolnienie",
+      "category": "common",
+      "imageUrl": "/cards/img/uwolnienie-1798410215388.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": true,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6f0ory-p7hp",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.7,
+          "yPct": 75.5,
+          "wPct": 75.3,
+          "hPct": 18.7,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my6eyv90-j9r0",
+      "name": "Medium",
+      "category": "common",
+      "imageUrl": "/cards/img/medium-1798410154695.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": true,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6ezl14-vdtw",
+          "type": "text",
+          "label": "Imię zmarłego",
+          "xPct": 13.6,
+          "yPct": 75.5,
+          "wPct": 73.2,
+          "hPct": 19,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 2
+    },
+    {
+      "id": "card-my6ex3mj-irzl",
+      "name": "Rewolwer po dziadku",
+      "category": "common",
+      "imageUrl": "/cards/img/rewolwer_po_dziadku-1798410111583.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": true,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6eyhpw-51rh",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.3,
+          "yPct": 75.8,
+          "wPct": 75.5,
+          "hPct": 18.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my6etvnw-udoo",
+      "name": "Spadek",
+      "category": "common",
+      "imageUrl": "/cards/img/spadek-1798409937964.png",
+      "copies": 0,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6ewaou-kkff",
+          "type": "text",
+          "label": "Imię zmarłego",
+          "xPct": 14.7,
+          "yPct": 67.2,
+          "wPct": 71.4,
+          "hPct": 26.8,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 5
+    },
+    {
+      "id": "card-my6eqsza-1wq9",
+      "name": "Prawnik",
+      "category": "common",
+      "imageUrl": "/cards/img/prawnik-1798409786658.png",
+      "copies": 4,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6ercee-9qab",
+          "type": "checkbox",
+          "label": "Podwojenie",
+          "xPct": 18.4,
+          "yPct": 56.2,
+          "wPct": 29.4,
+          "hPct": 5.6
+        },
+        {
+          "id": "fld-my6erjx2-06lq",
+          "type": "checkbox",
+          "label": "Zmniejszenie",
+          "xPct": 49.8,
+          "yPct": 56.3,
+          "wPct": 32.7,
+          "hPct": 5.4
+        },
+        {
+          "id": "fld-my6es6gi-dq9l",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14.5,
+          "yPct": 67,
+          "wPct": 72.1,
+          "hPct": 26.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my6elu8s-t8ih",
+      "name": "Kontakt z góry",
+      "category": "common",
+      "imageUrl": "/cards/img/kontakt_z_gory-1798409544547.png",
+      "copies": 3,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6enbyc-2mlr",
+          "type": "checkbox",
+          "label": "Wspólne",
+          "xPct": 11.4,
+          "yPct": 57,
+          "wPct": 21.4,
+          "hPct": 4.5
+        },
+        {
+          "id": "fld-my6enims-r5u8",
+          "type": "checkbox",
+          "label": "Inpostor",
+          "xPct": 37,
+          "yPct": 56.8,
+          "wPct": 22.5,
+          "hPct": 4.5
+        },
+        {
+          "id": "fld-my6enqqv-gbi9",
+          "type": "checkbox",
+          "label": "Crewmate",
+          "xPct": 62.1,
+          "yPct": 56.8,
+          "wPct": 26.6,
+          "hPct": 4.3
+        },
+        {
+          "id": "fld-my6eoc98-c9uk",
+          "type": "text",
+          "label": "Twoje imię",
+          "xPct": 12.1,
+          "yPct": 67.2,
+          "wPct": 77.1,
+          "hPct": 26.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 5
+    },
+    {
+      "id": "card-my6ejgsk-eo8c",
+      "name": "Na czarną godzinę",
+      "category": "common",
+      "imageUrl": "/cards/img/na_czarna_godzine-1798409443334.png",
+      "copies": 6,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6el86u-q56w",
+          "type": "text",
+          "label": "Napisz swoje imię",
+          "xPct": 14.5,
+          "yPct": 66.9,
+          "wPct": 72.3,
+          "hPct": 27.4,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 5
+    },
+    {
+      "id": "card-my6eg3hd-0qxo",
+      "name": "Sekcja zwłok",
+      "category": "common",
+      "imageUrl": "/cards/img/sekcja_zwlok-1798409412065.png",
+      "copies": 6,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6eh0rk-71jf",
+          "type": "text",
+          "label": "Twoje imię",
+          "xPct": 14.5,
+          "yPct": 66.8,
+          "wPct": 71.9,
+          "hPct": 27.7,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my6eed8s-9su5",
+      "name": "Rozmowa",
+      "category": "common",
+      "imageUrl": "/cards/img/rozmowa-1798409221936.png",
+      "copies": 6,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6ef8fy-j3ji",
+          "type": "text",
+          "label": "Imiona graczy",
+          "xPct": 13.1,
+          "yPct": 67.3,
+          "wPct": 74.5,
+          "hPct": 26.3,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 2
+    },
+    {
+      "id": "card-my6ecg5f-lt65",
+      "name": "Apteczka",
+      "category": "common",
+      "imageUrl": "/cards/img/apteczka-1798409144437.png",
+      "copies": 10,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6ee0tn-d1lj",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14,
+          "yPct": 66.6,
+          "wPct": 71,
+          "hPct": 28,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my6e81x4-z072",
+      "name": "Osoba zarażona",
+      "category": "token",
+      "imageUrl": "/cards/img/osoba_zarazona-1798408924786.png",
+      "copies": 2,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "Wspomniana w opisie Nosiciela (maks. 2 zarażonych naraz). Rozdawana ręcznie przez MG z kategorii token.",
+      "fields": [
+        {
+          "id": "fld-my6e8tql-76yt",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.3,
+          "yPct": 68,
+          "wPct": 75.5,
+          "hPct": 25.7,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my6e3gfs-rkm7",
+      "name": "Terrorysta",
+      "category": "neutral",
+      "imageUrl": "/cards/img/terrorysta-1798408699677.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": true,
+      "description": "Karta klasowa JEDNORAZOWA. Samo „poświęcam” na innych kartach = siła + 1. W aplikacji Hosta losowanie ofiar automatycznie oznacza śmierć.",
+      "fields": [
+        {
+          "id": "fld-my6e5etc-n9t6",
+          "type": "text",
+          "label": "Nr.",
+          "xPct": 66.2,
+          "yPct": 72.3,
+          "wPct": 10.2,
+          "hPct": 6.3,
+          "placeholder": "1"
+        },
+        {
+          "id": "fld-my6e5xw8-s74g",
+          "type": "text",
+          "label": "Aktywacja!",
+          "xPct": 11.1,
+          "yPct": 81.9,
+          "wPct": 76.8,
+          "hPct": 12.8,
+          "placeholder": "Aktywacja!"
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my6e1mmf-87s3",
+      "name": "Nosiciel",
+      "category": "neutral",
+      "imageUrl": "/cards/img/nosiciel-1798408613423.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6e30rf-7u58",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 13.4,
+          "yPct": 72.4,
+          "wPct": 74.2,
+          "hPct": 22.8,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 1
+    },
+    {
+      "id": "card-my6dyh70-rk5y",
+      "name": "Hipnotyzer",
+      "category": "neutral",
+      "imageUrl": "/cards/img/hipnotyzer-1798408465084.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6dzrmy-23ql",
+          "type": "checkbox",
+          "label": "Ulecz",
+          "xPct": 11.7,
+          "yPct": 71,
+          "wPct": 17.1,
+          "hPct": 7.4
+        },
+        {
+          "id": "fld-my6dzw6n-ytxa",
+          "type": "checkbox",
+          "label": "Głosuj",
+          "xPct": 32.2,
+          "yPct": 71.3,
+          "wPct": 18.2,
+          "hPct": 7.3
+        },
+        {
+          "id": "fld-my6dzzsv-3h5x",
+          "type": "checkbox",
+          "label": "Zabij",
+          "xPct": 55.2,
+          "yPct": 72,
+          "wPct": 14.7,
+          "hPct": 6
+        },
+        {
+          "id": "fld-my6e05d3-ctbe",
+          "type": "checkbox",
+          "label": "Broń",
+          "xPct": 73.4,
+          "yPct": 72,
+          "wPct": 15.4,
+          "hPct": 6
+        },
+        {
+          "id": "fld-my6e0ciu-ofyr",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 10.4,
+          "yPct": 82,
+          "wPct": 78.8,
+          "hPct": 12.7,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 1
+    },
+    {
+      "id": "card-my6dpvvl-qinf",
+      "name": "Błazen",
+      "category": "neutral",
+      "imageUrl": "/cards/img/blazen-1798408064859.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6dx0na-j1yq",
+          "type": "checkbox",
+          "label": "Hehe... nie wiem co wpisać",
+          "xPct": 12.1,
+          "yPct": 73.2,
+          "wPct": 75.3,
+          "hPct": 20.9,
+          "placeholder": "Hehe... nie wiem co wpisać"
+        }
+      ],
+      "power": 1
+    },
+    {
+      "id": "card-my6dlm6e-4xk0",
+      "name": "Podwójny agent",
+      "category": "neutral",
+      "imageUrl": "/cards/img/podwojny_agent-1798407872219.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6dnmom-5w10",
+          "type": "text",
+          "label": "Imiona osób",
+          "xPct": 14.7,
+          "yPct": 73,
+          "wPct": 72.1,
+          "hPct": 21.4,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 2
+    },
+    {
+      "id": "card-my6dhw9r-dxj9",
+      "name": "Pacyfista",
+      "category": "neutral",
+      "imageUrl": "/cards/img/pacyfista-1798407696828.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "W aplikacji Hosta losowanie i nadawanie statusu „Podwójny głos” jest zautomatyzowane w oknie losowania.",
+      "fields": [
+        {
+          "id": "fld-my6dlcr8-9xvb",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.7,
+          "yPct": 73.3,
+          "wPct": 74.7,
+          "hPct": 20.7,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 1
+    },
+    {
+      "id": "card-my6dbrw3-ic5s",
+      "name": "Patron",
+      "category": "neutral",
+      "imageUrl": "/cards/img/patron-1798407421411.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "Wiadomość do podopiecznego MG wysyła na zielonej karcie.",
+      "fields": [
+        {
+          "id": "fld-my6ddi66-2lg4",
+          "type": "text",
+          "label": "Treść wiadomości",
+          "xPct": 12.4,
+          "yPct": 82.3,
+          "wPct": 73.6,
+          "hPct": 12.4,
+          "placeholder": "Wpisz..."
+        },
+        {
+          "id": "fld-my6ddoxb-h2nn",
+          "type": "checkbox",
+          "label": "Osłona",
+          "xPct": 22.3,
+          "yPct": 71.7,
+          "wPct": 21.2,
+          "hPct": 6.3
+        },
+        {
+          "id": "fld-my6dduwi-skmg",
+          "type": "checkbox",
+          "label": "Wiadomość",
+          "xPct": 47.6,
+          "yPct": 72.2,
+          "wPct": 29.2,
+          "hPct": 5.7
+        }
+      ],
+      "power": 1
+    },
+    {
+      "id": "card-my66npya-hpyu",
+      "name": "Modlitwa",
+      "category": "crewmate",
+      "imageUrl": "/cards/img/modlitwa-1798396224884.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": true,
+      "description": "Wybrać losową osobę ze zmarłych (o ile już są) aby nie wyszło że ta osoba użyła karty crewmat'a",
+      "fields": [
+        {
+          "id": "fld-my66omrz-uqfh",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 13.2,
+          "yPct": 68.7,
+          "wPct": 73.8,
+          "hPct": 22.9,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my66l6gg-7t4x",
+      "name": "Aktówka",
+      "category": "crewmate",
+      "imageUrl": "/cards/img/aktowka-1798396089250.png",
+      "copies": 2,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "Wynik sprawdzenia MG wysyła prywatnie zieloną lub czerwoną kartę",
+      "fields": [
+        {
+          "id": "fld-my66ln3h-bpfs",
+          "type": "checkbox",
+          "label": "Impostor",
+          "xPct": 18.6,
+          "yPct": 55.2,
+          "wPct": 28.1,
+          "hPct": 7
+        },
+        {
+          "id": "fld-my66lrmd-ggvi",
+          "type": "checkbox",
+          "label": "Neutralny",
+          "xPct": 50.9,
+          "yPct": 56.2,
+          "wPct": 29.9,
+          "hPct": 5.7
+        },
+        {
+          "id": "fld-my66m3kt-focw",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 15.5,
+          "yPct": 67.2,
+          "wPct": 70.6,
+          "hPct": 26.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my66j9za-qqq9",
+      "name": "Sędzia",
+      "category": "crewmate",
+      "imageUrl": "/cards/img/sedzia-1798396026888.png",
+      "copies": 4,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my66kfrg-43dy",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14.9,
+          "yPct": 67.9,
+          "wPct": 71.9,
+          "hPct": 25.4,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my66hi5d-8kpz",
+      "name": "Spotkanie",
+      "category": "crewmate",
+      "imageUrl": "/cards/img/spotkanie-1798395931086.png",
+      "copies": 5,
+      "enabled": true,
+      "isSecret": true,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my66iaz2-itoi",
+          "type": "text",
+          "label": "Imię graczy",
+          "xPct": 15.3,
+          "yPct": 67.5,
+          "wPct": 70.6,
+          "hPct": 25.9,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 2
+    },
+    {
+      "id": "card-my66fkqe-0ijw",
+      "name": "Pierwsza pomoc",
+      "category": "crewmate",
+      "imageUrl": "/cards/img/pierwsza_pomoc-1798395852078.png",
+      "copies": 6,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my66gno9-njcp",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14,
+          "yPct": 68.2,
+          "wPct": 71.9,
+          "hPct": 24.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    },
+    {
+      "id": "card-my66dony-k8sn",
+      "name": "Skrytobójstwo",
+      "category": "impostor",
+      "imageUrl": "/cards/img/skrytobojstwo-1798395764205.png",
+      "copies": 1,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": true,
+      "description": "Karta jednorazowa — po użyciu idzie „Na bok” (chyba że wpisano „wymiana”, wtedy wraca do puli).",
+      "fields": [
+        {
+          "id": "fld-my66epap-7y1m",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14.9,
+          "yPct": 68.1,
+          "wPct": 71.9,
+          "hPct": 24.6,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my66b362-12p2",
+      "name": "Planowanie morderstwa",
+      "category": "impostor",
+      "imageUrl": "/cards/img/planowanie_morderstwa-1798395638910.png",
+      "copies": 2,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "Spotkanie dotyczy wyłącznie Impostorów (+ Podwójnego agenta). *Propozycja: efekt ukryty (🤫).",
+      "fields": [
+        {
+          "id": "fld-my66c36c-brop",
+          "type": "text",
+          "label": "Imię gracza do zabicia",
+          "xPct": 13.8,
+          "yPct": 67.9,
+          "wPct": 72.1,
+          "hPct": 24.2,
+          "placeholder": "Imię gracza do zabicia..."
+        }
+      ],
+      "power": 2
+    },
+    {
+      "id": "card-my667j8n-yiuy",
+      "name": "Morderstwo",
+      "category": "impostor",
+      "imageUrl": "/cards/img/morderstwo-1798395479648.png",
+      "copies": 4,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "Terrorysta może na niej wpisać „poświęcam” (wtedy rozpatrywanie tego poświęcenia ma siłę 1).",
+      "fields": [
+        {
+          "id": "fld-my668msu-744s",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.3,
+          "yPct": 68.1,
+          "wPct": 75.5,
+          "hPct": 24.5,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my6669s0-5aoe",
+      "name": "Blef",
+      "category": "impostor",
+      "imageUrl": "/cards/img/blef-1798395406186.png",
+      "copies": 5,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my6674yw-cu3r",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 14.9,
+          "yPct": 67.8,
+          "wPct": 70.8,
+          "hPct": 24.9,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 4
+    },
+    {
+      "id": "card-my660owa-qzal",
+      "name": "Pobicie",
+      "category": "impostor",
+      "imageUrl": "/cards/img/pobicie-1798395181804.png",
+      "copies": 6,
+      "enabled": true,
+      "isSecret": false,
+      "isOneTime": false,
+      "description": "",
+      "fields": [
+        {
+          "id": "fld-my663zyr-gd6s",
+          "type": "text",
+          "label": "Imię gracza",
+          "xPct": 12.8,
+          "yPct": 69,
+          "wPct": 74.5,
+          "hPct": 23.1,
+          "placeholder": "Wpisz..."
+        }
+      ],
+      "power": 3
+    }
+  ]
 }

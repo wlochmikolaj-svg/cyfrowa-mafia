@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  /* Paleta Noir Crimson */
+  --color-noir-bg: #120709;
+  --color-noir-surface: #1c0b0e;
+  --color-noir-panel: #261015;
+  --color-noir-border: #5c1922;
+
+  --color-crimson-700: #991629;
+  --color-crimson-600: #c91f37;
+  --color-crimson-500: #e63946;
+  --color-crimson-glow: #ff4d5a;
+
+  --color-parchment: #f4eaea;
+  --color-muted-rose: #b89da1;
+
+  /* Akcent zielony wyłącznie pod powiadomienia od MG */
+  --color-felt-green: #14532d;
+  --color-felt-green-border: #22c55e;
+
+  /* Typografia */
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--color-noir-bg);
+    color: var(--color-parchment);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-noir-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-noir-border);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-crimson-600);
+  }
+}

@@ -45,6 +45,7 @@ import GameTable, { type MoveInsertTarget } from '../table/GameTable'
 import CardViewer from '../shared/CardViewer'
 import CriteriaDrawModal from './CriteriaDrawModal'
 import PlayedCardsModal from './PlayedCardsModal'
+import DrawGuidePopout from './DrawGuidePopout'
 import EndGameModal from './EndGameModal'
 import PlayerStatusBadges from '../player/PlayerStatusBadges'
 import { DECK_CATEGORIES, summarizeCardValues } from '../../utils/gameHelpers'
@@ -786,7 +787,14 @@ export default function HostGame({
             </div>
           )}
 
-          <div className="flex-1 flex items-center justify-center">
+          <div className="relative flex-1 min-h-0 flex items-center justify-center">
+            <DrawGuidePopout
+              round={gameState.round}
+              players={sortedPlayers}
+              cardMap={cardMap}
+              selectedPlayerId={selectedPlayerId}
+              onSelectPlayer={(pid) => setSelectedPlayerId(pid)}
+            />
             <GameTable
               tableType={gameState.tableType}
               seatCount={gameState.seatCount}
